@@ -1,0 +1,157 @@
+.title-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  flex: none;
+  height: 50px;
+  background: transparent;
+  user-select: none;
+}
+
+/* ---------- Left: logo + back/forward ---------- */
+.title-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding-left: 14px;
+}
+.title-bar__nav {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- Round navigation buttons ---------- */
+.round-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: var(--specular-soft);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--ease), border-color var(--ease), transform var(--ease);
+}
+
+.round-button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--fill-hover);
+  transform: scale(1.06);
+}
+
+.round-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Center: search ---------- */
+.title-bar__center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 38vw);
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--specular-soft), 0 4px 16px rgba(0, 0, 0, 0.2);
+  color: var(--text-muted);
+  cursor: text;
+  transition: background var(--ease), border-color var(--ease), box-shadow var(--ease);
+}
+
+.search:hover {
+  border-color: var(--border-strong);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+}
+
+.search:focus-within {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: var(--specular-soft), 0 6px 18px rgba(0, 0, 0, 0.24);
+  color: var(--text-strong);
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-strong);
+  font: 400 13px/18px var(--font);
+}
+
+.search__input::placeholder {
+  color: var(--text-muted);
+}
+
+.search__hint {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font: 500 11px/16px var(--font);
+}
+
+/* ---------- Right: window controls ---------- */
+.title-bar__controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  padding-right: 6px;
+}
+
+.title-bar__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease), border-color var(--ease);
+}
+
+.title-bar__button:hover {
+  border-color: var(--border-soft);
+  background: var(--fill);
+  color: var(--text-strong);
+}
+
+.title-bar__button--close:hover {
+  border-color: rgba(232, 17, 35, 0.6);
+  background: rgba(232, 17, 35, 0.85);
+  color: #fff;
+}

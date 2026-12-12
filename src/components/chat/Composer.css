@@ -1,0 +1,211 @@
+.composer {
+  position: relative;
+  flex: none;
+  padding: 0 16px 12px;
+}
+
+/* ---------- Reply / edit / attachment bar ---------- */
+.composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 43px;
+  padding: 7px 12px 6px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--specular-soft);
+}
+
+.composer__mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font: 400 12px/16px var(--font);
+}
+
+.composer__mode span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer__mode svg {
+  flex: none;
+}
+
+.composer__small {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.composer__small:hover {
+  background: var(--fill);
+}
+
+.composer__file {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 220px;
+  height: 30px;
+  margin-left: auto;
+  padding: 4px 4px 4px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.68);
+  font: 400 12px/16px var(--font);
+}
+
+.composer__file img {
+  flex: none;
+  width: 34px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.composer__file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Input row ---------- */
+.composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 54px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--specular), 0 8px 24px rgba(0, 0, 0, 0.24);
+  transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
+}
+
+.composer__row:focus-within {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.13) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  box-shadow: var(--specular-soft), 0 8px 24px rgba(0, 0, 0, 0.26);
+}
+
+.composer__bar + .composer__row {
+  border-radius: 0 0 18px 18px;
+}
+
+.composer__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  max-height: 160px;
+  padding: 7px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--text-strong);
+  font: 400 13px/20px var(--font);
+}
+
+.composer__input::placeholder {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.composer__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font: 600 12px/16px var(--font);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.composer__icon:hover:not(:disabled) {
+  background: var(--fill);
+  color: #fff;
+}
+
+.composer__icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.composer__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.composer__actions .composer__icon {
+  margin-bottom: 0;
+}
+
+.composer__emoji {
+  position: relative;
+}
+
+.composer__send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 48px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--bg);
+  font: 600 12px/16px var(--font);
+  cursor: pointer;
+  transition: opacity var(--ease), background var(--ease);
+}
+
+.composer__send:hover:not(:disabled) {
+  background: #fff;
+}
+
+.composer__send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

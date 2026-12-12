@@ -1,0 +1,51 @@
+.expression-picker {
+  position: absolute;
+  z-index: 30;
+  width: 352px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  background-color: var(--glass-popup);
+  background-image: var(--glass);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  box-shadow: var(--shadow-popup), var(--specular);
+}
+
+.expression-picker--composer {
+  right: 0;
+  bottom: calc(100% + 10px);
+}
+
+.expression-picker__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  box-shadow: inset 0 -1px 0 var(--border-soft);
+}
+
+.expression-picker__tab {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font: 500 12px/16px var(--font);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.expression-picker__tab:hover:not(:disabled) {
+  background: var(--fill);
+}
+
+.expression-picker__tab[aria-selected="true"] {
+  background: var(--fill-hover);
+  color: #fff;
+}
+
+.expression-picker__tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

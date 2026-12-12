@@ -1,0 +1,82 @@
+.message-list-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.message-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.message-list__empty {
+  margin: auto;
+  color: var(--text-muted);
+  font: 400 13px/20px var(--font);
+  text-align: center;
+}
+
+.message-list__empty strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-strong);
+  font: 600 14px/20px var(--font);
+}
+
+/* ---------- Day / "new" separators ---------- */
+.separator {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.separator__line {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.separator__label {
+  color: var(--text-label);
+  font: 500 12px/16px var(--font);
+}
+
+.separator--unread .separator__line {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.separator--unread .separator__label {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* ---------- Jump to latest ---------- */
+.jump-button {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--glass-elevated);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--specular), 0 12px 28px rgba(0, 0, 0, 0.34);
+  color: var(--text-strong);
+  font: 500 12px/16px var(--font);
+  cursor: pointer;
+  transition: background var(--ease), transform var(--ease);
+}
+
+.jump-button:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-1px);
+}
