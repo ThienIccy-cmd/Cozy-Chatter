@@ -51,7 +51,7 @@
 }
 
 .separator--unread .separator__label {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--text);
 }
 
 /* ---------- Jump to latest ---------- */

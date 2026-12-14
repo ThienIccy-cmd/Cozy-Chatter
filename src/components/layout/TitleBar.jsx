@@ -1,32 +1,24 @@
-import { useEffect, useRef } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Minus,
-  Search,
-  Square,
-  X,
-} from "lucide-react";
+import { useEffect } from "react";
+import { ChevronLeft, ChevronRight, Moon, Search, Sun } from "lucide-react";
+import useTheme from "../../hooks/useTheme";
+import WindowControls from "./WindowControls";
 import "./TitleBar.css";
 
-// In the browser (npm run dev) there is no native window, so the buttons do nothing
-const appWindow = "__TAURI_INTERNALS__" in window ? getCurrentWindow() : null;
+export default function TitleBar({ onOpenSwitcher }) {
+  const [theme, toggleTheme] = useTheme();
+  const isDark = theme === "dark";
 
-export default function TitleBar() {
-  const searchRef = useRef(null);
-
-  // Ctrl+K (or Cmd+K) jumps to the search field
+  // Ctrl+K (or Cmd+K) opens the quick switcher
   useEffect(() => {
     const handleKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        searchRef.current?.focus();
+        onOpenSwitcher();
       }
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, []);
+  }, [onOpenSwitcher]);
 
   return (
     <header className="title-bar" data-tauri-drag-region>
@@ -45,10 +37,12 @@ export default function TitleBar() {
         <label className="search">
           <Search size={18} strokeWidth={1.8} />
           <input
-            ref={searchRef}
             className="search__input"
             type="text"
+            readOnly
             placeholder="Tìm server, kênh, tin nhắn"
+            onClick={onOpenSwitcher}
+            onKeyDown={(event) => event.key === "Enter" && onOpenSwitcher()}
           />
           <kbd className="search__hint">Ctrl K</kbd>
         </label>
@@ -56,26 +50,15 @@ export default function TitleBar() {
 
       <div className="title-bar__controls" data-tauri-drag-region>
         <button
-          className="title-bar__button"
-          aria-label="Thu nhỏ"
-          onClick={() => appWindow?.minimize()}
+          type="button"
+          className="title-bar__button theme-toggle"
+          onClick={toggleTheme}
+          aria-label={isDark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+          title={isDark ? "Giao diện sáng" : "Giao diện tối"}
         >
-          <Minus size={16} strokeWidth={1.5} />
+          {isDark ? <Sun size={16} strokeWidth={1.8} /> : <Moon size={16} strokeWidth={1.8} />}
         </button>
-        <button
-          className="title-bar__button"
-          aria-label="Phóng to"
-          onClick={() => appWindow?.toggleMaximize()}
-        >
-          <Square size={12} strokeWidth={1.5} />
-        </button>
-        <button
-          className="title-bar__button title-bar__button--close"
-          aria-label="Đóng"
-          onClick={() => appWindow?.close()}
-        >
-          <X size={16} strokeWidth={1.5} />
-        </button>
+        <WindowControls />
       </div>
     </header>
   );

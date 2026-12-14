@@ -1,0 +1,292 @@
+/* The glass panel itself comes from .chat in ChatArea.css */
+
+/* ---------- Header: title + tabs ---------- */
+.friends__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 -1px 0 var(--border-soft);
+}
+
+.friends__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.friends__title h1 {
+  margin: 0;
+  color: var(--text-strong);
+  font: 600 14px/21px var(--font);
+}
+
+.friends__divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 16px;
+  background: var(--border-soft);
+}
+
+.friends__tabs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.friends__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 500 12px/18px var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.friends__tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-strong);
+}
+
+.friends__tab[data-active] {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text-strong);
+}
+
+.friends__tab--primary {
+  margin-left: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0d0e11;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.friends__tab--primary:hover {
+  background: #fff;
+  color: #0d0e11;
+}
+
+.friends__badge {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0d0e11;
+  font: 500 10px/15px var(--font);
+  text-align: center;
+  text-shadow: none;
+}
+
+/* ---------- Body ---------- */
+.friends__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.friends__body > * {
+  flex: none;
+}
+
+.friends__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+
+.friends__search svg {
+  position: absolute;
+  left: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.friends__search input,
+.friends__add-row input {
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  font: 400 12px/18px var(--font);
+  text-shadow: none;
+  transition: border-color var(--ease), background var(--ease);
+}
+
+.friends__search input {
+  height: 36px;
+  padding: 0 16px 0 40px;
+}
+
+.friends__search input::placeholder,
+.friends__add-row input::placeholder {
+  color: var(--text-muted);
+}
+
+.friends__search input:focus,
+.friends__add-row input:focus {
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- Sections ---------- */
+.friends__section,
+.friends__add {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.friends__section h2,
+.friends__add h2 {
+  margin: 0;
+  color: var(--text-muted);
+  font: 600 12px/18px var(--font);
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
+}
+
+.friends__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friends__empty {
+  margin: 8px 0 0;
+  color: var(--text-label);
+  font: 400 13px/20px var(--font);
+}
+
+/* ---------- Friend row ---------- */
+.friend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+  border-radius: 9px;
+  transition: background var(--ease);
+}
+
+.friend:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.friend__info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.friend__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friend__name {
+  color: var(--text-strong);
+  font: 500 13px/19.5px var(--font);
+}
+
+.friend__sub {
+  color: var(--text-label);
+  font: 400 12px/18px var(--font);
+}
+
+.friend__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.friend__button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.friend__button:hover {
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--text-strong);
+}
+
+/* ---------- Add friend ---------- */
+.friends__add {
+  margin-top: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.friends__add-row {
+  display: flex;
+  gap: 12px;
+}
+
+.friends__add-row input {
+  flex: 1;
+  height: 40px;
+  padding: 0 16px;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.friends__add-row button {
+  flex: none;
+  height: 40px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0d0e11;
+  font: 600 12px/18px var(--font);
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--ease), transform var(--ease);
+}
+
+.friends__add-row button:hover {
+  background: #fff;
+}
+
+.friends__add-row button:active {
+  transform: scale(0.98);
+}
+
+.friends__feedback {
+  margin: 0;
+  color: #fca5a5;
+  font: 400 12px/18px var(--font);
+}
+
+.friends__feedback[data-ok] {
+  color: #86efac;
+}

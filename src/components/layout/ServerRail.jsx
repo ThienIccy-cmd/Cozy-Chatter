@@ -1,9 +1,8 @@
-import { memo, useState } from "react";
-import { MessageSquare, StickyNote, Star, Plus } from "lucide-react";
-import { servers } from "../../data/mock";
+import { memo } from "react";
+import { AtSign, MessageSquare, StickyNote, Star, Plus } from "lucide-react";
 import "./ServerRail.css";
 
-const ICONS = { home: MessageSquare, note: StickyNote, star: Star };
+const ICONS = { dm: AtSign, home: MessageSquare, note: StickyNote, star: Star };
 const FOLDER_DOT_OPACITY = [0.82, 0.66, 0.72, 0.55];
 
 function FolderGlyph() {
@@ -31,6 +30,7 @@ const ServerIcon = memo(function ServerIcon({ server, active, onSelect }) {
         aria-current={active || undefined}
         onClick={() => onSelect(server.id)}
       >
+        {server.iconUrl && <img className="server__image" src={server.iconUrl} alt="" draggable={false} />}
         {Icon && <Icon size={24} strokeWidth={1.6} />}
         {server.label && <span className="server__label">{server.label}</span>}
         {server.kind === "folder" && <FolderGlyph />}
@@ -44,10 +44,7 @@ const ServerIcon = memo(function ServerIcon({ server, active, onSelect }) {
   );
 });
 
-export default function ServerRail() {
-  // null = no server selected until the player clicks one
-  const [activeId, setActiveId] = useState(null);
-
+export default function ServerRail({ servers, activeId, onSelect, onAdd }) {
   return (
     <nav className="server-rail" aria-label="Danh sách server">
       {servers.map((server, index) => (
@@ -55,13 +52,13 @@ export default function ServerRail() {
           <ServerIcon
             server={server}
             active={server.id === activeId}
-            onSelect={setActiveId}
+            onSelect={onSelect}
           />
           {index === 0 && <div className="server-rail__divider" />}
         </div>
       ))}
 
-      <button className="server-rail__add" aria-label="Thêm server">
+      <button className="server-rail__add" type="button" aria-label="Thêm server" onClick={onAdd}>
         <Plus size={24} strokeWidth={1.6} />
       </button>
     </nav>

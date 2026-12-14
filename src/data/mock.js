@@ -1,4 +1,5 @@
 export const servers = [
+  { id: "home", name: "Tin nhắn trực tiếp", icon: "dm", unread: false, mentions: 0 },
   { id: "mono", name: "Mono", icon: "home", unread: false, mentions: 0 },
 ];
 
