@@ -34,12 +34,8 @@
   height: 48px;
   border: 1px solid var(--border);
   border-radius: 50%;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  box-shadow: var(--specular-soft), 0 6px 16px rgba(0, 0, 0, 0.22);
+  background: var(--fill);
+  box-shadow: var(--shadow-glass);
   color: var(--text);
   cursor: pointer;
   transition: background var(--ease), border-radius var(--ease), border-color var(--ease), transform var(--ease);
@@ -70,12 +66,8 @@
   height: 48px;
   border: 1px solid var(--border);
   border-radius: 50%;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  box-shadow: var(--specular-soft), 0 6px 16px rgba(0, 0, 0, 0.22);
+  background: var(--fill);
+  box-shadow: var(--shadow-glass);
   color: var(--text);
   font: 500 12px var(--font);
   cursor: pointer;
@@ -85,18 +77,14 @@
 .server__button:hover {
   border-radius: 16px;
   border-color: var(--border-strong);
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.09) 100%
-  );
+  background: var(--fill-hover);
   transform: translateY(-1px);
 }
 
 .server__button[data-kind="folder"] {
   padding: 7px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--fill);
 }
 
 .server[data-state="unread"] .server__button {
@@ -108,14 +96,10 @@
 }
 
 .server[data-state="active"] .server__button {
-  border-color: rgba(255, 255, 255, 0.34);
+  border-color: var(--border-strong);
   border-radius: 16px;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.26) 0%,
-    rgba(255, 255, 255, 0.1) 100%
-  );
-  box-shadow: var(--specular), 0 8px 20px rgba(0, 0, 0, 0.28);
+  background: var(--fill-active);
+  box-shadow: var(--shadow-glass);
 }
 
 .server__indicator {
@@ -126,7 +110,7 @@
   height: 0;
   transform: translateY(-50%);
   border-radius: 0 999px 999px 0;
-  background: #fff;
+  background: var(--text);
   transition: height var(--ease);
 }
 
@@ -222,4 +206,13 @@
   border-radius: 50%;
   background: #fff;
   opacity: var(--opacity);
+}
+/* Uploaded server icon fills the button */
+.server__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }

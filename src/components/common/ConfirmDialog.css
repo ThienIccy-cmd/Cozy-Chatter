@@ -1,70 +1,40 @@
-.confirm-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
+.confirm {
   align-items: center;
-  justify-content: center;
-  background: rgba(5, 8, 16, 0.48);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  text-align: center;
 }
 
-.confirm {
-  width: 360px;
-  max-width: calc(100vw - 32px);
-  padding: 20px;
-  border: 1px solid var(--border-strong);
-  border-radius: 20px;
-  background-color: var(--glass-popup);
-  background-image: var(--glass);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  box-shadow: var(--shadow-popup), var(--specular);
+.confirm__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
 }
 
 .confirm__title {
-  margin: 0 0 6px;
-  color: var(--text-strong);
-  font: 600 14px/20px var(--font);
+  margin: 0 0 8px;
+  color: var(--text);
+  font: 600 16px/24px var(--font);
 }
 
 .confirm__message {
+  max-width: 280px;
   margin: 0;
   color: var(--text-muted);
-  font: 400 12px/18px var(--font);
+  font: 400 12px/20px var(--font);
 }
 
 .confirm__actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 20px;
+  gap: 12px;
+  width: 100%;
+  margin-top: 24px;
 }
 
-.confirm__button {
-  height: 32px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--fill);
-  color: var(--text);
-  font: 500 12px/16px var(--font);
-  cursor: pointer;
-  transition: background var(--ease);
-}
-
-.confirm__button:hover {
-  background: var(--fill-hover);
-}
-
-/* #dc2626 keeps white text above the 4.5:1 contrast ratio */
-.confirm__button--danger {
-  background: #dc2626;
-  color: #fff;
-  font-weight: 600;
-}
-
-.confirm__button--danger:hover {
-  background: #b91c1c;
+.confirm__actions .ui-btn {
+  flex: 1;
+  padding: 0 12px;
 }

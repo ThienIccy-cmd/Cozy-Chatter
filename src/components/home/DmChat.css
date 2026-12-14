@@ -1,0 +1,335 @@
+/* The glass panel itself comes from .chat in ChatArea.css */
+
+/* ---------- Header ---------- */
+.dm-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 48px;
+  padding: 0 16px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 -1px 0 var(--border-soft);
+}
+
+.dm-header__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.dm-header__title h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font: 600 14px/21px var(--font);
+  letter-spacing: 0.33px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-header__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #6b7280;
+}
+
+.dm-header__dot[data-presence="online"] {
+  background: var(--online);
+}
+
+.dm-header__dot[data-presence="idle"] {
+  background: #f0b232;
+}
+
+.dm-header__dot[data-presence="dnd"] {
+  background: var(--danger);
+}
+
+.dm-header__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+}
+
+.dm-header__buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.dm-header__buttons button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.dm-header__buttons button:hover {
+  background: var(--fill);
+  color: var(--text-strong);
+}
+
+.dm-header__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 144px;
+  height: 28px;
+}
+
+.dm-header__search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 28px 0 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  outline: none;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  font: 400 12px/18px var(--font);
+  text-shadow: none;
+  transition: border-color var(--ease);
+}
+
+.dm-header__search input::placeholder {
+  color: var(--text-muted);
+}
+
+.dm-header__search input:focus {
+  border-color: var(--border-strong);
+}
+
+.dm-header__search svg {
+  position: absolute;
+  right: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* ---------- Messages ---------- */
+.dm-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+  padding: 24px 16px;
+  overflow-y: auto;
+}
+
+.dm-messages > * {
+  flex: none;
+}
+
+.dm-messages__empty {
+  margin: auto;
+  color: var(--text-label);
+  font: 400 13px/20px var(--font);
+}
+
+.dm-message {
+  display: flex;
+  gap: 16px;
+}
+
+/* Consecutive messages from the same person sit closer together */
+.dm-message[data-grouped] {
+  margin-top: -20px;
+}
+
+.dm-message__avatar {
+  flex: none;
+  width: 36px;
+}
+
+.dm-message__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dm-message__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.dm-message__author {
+  color: var(--text-strong);
+  font: 600 14px/21px var(--font);
+  letter-spacing: 0.3px;
+}
+
+.dm-message__time {
+  color: var(--text-label);
+  font: 400 11px/16.5px var(--font);
+}
+
+.dm-message__text {
+  max-width: 720px;
+  margin: 0;
+  color: var(--text);
+  font: 400 13px/21px var(--font);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ---------- Call event ---------- */
+.dm-call {
+  display: flex;
+  justify-content: center;
+}
+
+.dm-call__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.dm-call__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text-dim);
+}
+
+.dm-call__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.dm-call__title {
+  color: var(--text);
+  font: 500 13px/19.5px var(--font);
+}
+
+.dm-call__time {
+  color: var(--text-label);
+  font: 400 11px/16.5px var(--font);
+}
+
+/* ---------- Composer ---------- */
+.dm-composer {
+  flex: none;
+  padding: 0 16px 24px;
+}
+
+.dm-composer__box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  transition: border-color var(--ease);
+}
+
+.dm-composer__box:focus-within {
+  border-color: var(--border-strong);
+}
+
+.dm-composer__round,
+.dm-composer__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.dm-composer__round {
+  border-radius: 50%;
+}
+
+.dm-composer__icon {
+  border-radius: 9px;
+}
+
+.dm-composer__round:hover,
+.dm-composer__icon:hover {
+  background: var(--fill);
+  color: var(--text-strong);
+}
+
+.dm-composer__input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: 400 13px/19px var(--font);
+  text-shadow: none;
+}
+
+.dm-composer__input::placeholder {
+  color: var(--text-muted);
+}
+
+.dm-composer__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.dm-composer__send {
+  height: 32px;
+  margin-left: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0d0e11;
+  font: 600 12px/18px var(--font);
+  letter-spacing: 0.35px;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--ease), opacity var(--ease), transform var(--ease);
+}
+
+.dm-composer__send:hover:not(:disabled) {
+  background: #fff;
+}
+
+.dm-composer__send:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.dm-composer__send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

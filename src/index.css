@@ -1,47 +1,77 @@
 :root {
   --font: "Poppins", sans-serif;
 
-  --bg: #0b0c10;
-  --glass: linear-gradient(160deg,
-      rgba(255, 255, 255, 0.05) 0%,
-      rgba(255, 255, 255, 0.015) 50%,
-      rgba(255, 255, 255, 0.03) 100%);
-  --glass-surface: rgba(14, 16, 22, 0.26);
-  --glass-elevated: rgba(18, 20, 28, 0.44);
-  --glass-popup: rgba(18, 20, 28, 0.62);
+  --bg: #f4f5f7;
 
-  --glass-blur: blur(18px) saturate(130%);
-  --glass-blur-heavy: blur(26px) saturate(140%);
+  --noise: none;
+  --glass: none;
 
-  --border-soft: rgba(255, 255, 255, 0.12);
-  --border: rgba(255, 255, 255, 0.18);
-  --border-strong: rgba(255, 255, 255, 0.28);
-  --specular: inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 1px 0 0 rgba(255, 255, 255, 0.06);
-  --specular-soft: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.32),
-    0 2px 6px rgba(0, 0, 0, 0.2);
-  --shadow-popup: 0 20px 44px rgba(0, 0, 0, 0.44),
-    0 4px 12px rgba(0, 0, 0, 0.24);
+  --glass-alpha: 1;
+  --glass-surface: #ffffff;
+  --glass-elevated: #f8f9fb;
+  --glass-popup: #ffffff;
 
-  --fill: rgba(255, 255, 255, 0.14);
-  --fill-hover: rgba(255, 255, 255, 0.22);
-  --fill-active: rgba(255, 255, 255, 0.26);
+  --glass-blur: none;
+  --glass-blur-heavy: none;
 
-  --text: rgba(255, 255, 255, 0.96);
-  --text-dim: rgba(255, 255, 255, 0.85);
-  --text-strong: #ffffff;
-  --text-muted: rgba(255, 255, 255, 0.78);
-  --text-label: rgba(255, 255, 255, 0.74);
-  --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --border-soft: #e5e7eb;
+  --border: #d1d5db;
+  --border-strong: #9ca3af;
+  --specular: none;
+  --specular-soft: none;
+  --shadow-glass: 0 1px 3px rgba(0, 0, 0, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-popup: 0 10px 25px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.06);
 
-  --accent: #7dd3fc;
+  --fill: #f3f4f6;
+  --fill-hover: #e5e7eb;
+  --fill-active: #d1d5db;
+
+  --text: #111827;
+  --text-dim: #374151;
+  --text-strong: #030712;
+  --text-muted: #6b7280;
+  --text-label: #6b7280;
+  --text-shadow: none;
+
+  --accent: #4f46e5;
+  --accent-gradient: linear-gradient(180deg, #111827 0%, #374151 100%);
   --danger: #ef4444;
   --online: #3ba55d;
 
   --radius-panel: 20px;
   --radius-pill: 999px;
   --ease: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] {
+  --bg: #111318;
+
+  --glass-surface: #181b22;
+  --glass-elevated: #20242e;
+  --glass-popup: #1d2028;
+
+  --border-soft: #262b36;
+  --border: #2f3542;
+  --border-strong: #434b5c;
+
+  --shadow-glass: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-popup: 0 16px 40px rgba(0, 0, 0, 0.45);
+
+  --fill: #252a35;
+  --fill-hover: #2e3442;
+  --fill-active: #383f50;
+
+  --text: #f3f4f6;
+  --text-dim: #d1d5db;
+  --text-strong: #ffffff;
+  --text-muted: #9ca3af;
+  --text-label: #9ca3af;
+  --text-shadow: none;
+
+  --accent: #818cf8;
+  --accent-gradient: linear-gradient(180deg, #ffffff 0%, #c9ced9 100%);
 }
 
 * {
@@ -52,17 +82,26 @@ html,
 body,
 #root {
   height: 100%;
-  background: transparent;
+  background: var(--bg);
 }
 
 body {
   margin: 0;
   overflow: hidden;
-  background: transparent;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font);
   text-shadow: var(--text-shadow);
   -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Wrapper that doesn't affect layout: its children stay flex items of .window */
+.view {
+  display: contents;
 }
 
 .app {
@@ -70,7 +109,16 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: transparent;
+  background: var(--bg);
+}
+
+/* Soft metallic gradient for titles (beats per-component h1 colour rules) */
+.accent-text.accent-text {
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
 }
 
 .window {
@@ -107,7 +155,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 226, 200, 0.2);
 }
 
 ::-webkit-scrollbar-thumb:hover {

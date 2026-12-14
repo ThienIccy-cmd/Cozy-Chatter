@@ -1,6 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell, Hash, MessageSquareText, Pin, Search, Users } from "lucide-react";
-import { currentChannel } from "../../data/mock";
 import { useChatMessages } from "../../hooks/useChatMessages";
 import MessageList from "./MessageList";
 import Composer from "./Composer";
@@ -17,9 +16,13 @@ function ChatHeader({ channel, membersOpen, onToggleMembers }) {
     <header className="chat-header">
       <div className="chat-header__title">
         <Hash size={18} strokeWidth={1.6} />
-        <h1 className="chat-header__name">{channel.name}</h1>
-        <span className="chat-header__divider" />
-        <p className="chat-header__topic">{channel.topic}</p>
+        <h1 className="chat-header__name accent-text">{channel.name}</h1>
+        {channel.topic && (
+          <>
+            <span className="chat-header__divider" />
+            <p className="chat-header__topic">{channel.topic}</p>
+          </>
+        )}
       </div>
 
       <div className="chat-header__actions">
@@ -47,7 +50,8 @@ function ChatHeader({ channel, membersOpen, onToggleMembers }) {
   );
 }
 
-export default function ChatArea({ membersOpen, onToggleMembers }) {
+export default function ChatArea({ serverId, channel, membersOpen, onToggleMembers }) {
+  const storeKey = `${serverId}/${channel.id}`;
   const {
     messages,
     firstUnreadId,
@@ -56,10 +60,13 @@ export default function ChatArea({ membersOpen, onToggleMembers }) {
     deleteMessage,
     togglePin,
     toggleReaction,
-  } = useChatMessages();
+  } = useChatMessages(storeKey);
 
   // null | { type: "reply" | "edit", message }
   const [mode, setMode] = useState(null);
+
+  // A reply or edit in progress belongs to the channel it was started in
+  useEffect(() => setMode(null), [storeKey]);
 
   const handleSubmit = useCallback(
     ({ text, attachment }) => {
@@ -100,17 +107,18 @@ export default function ChatArea({ membersOpen, onToggleMembers }) {
   );
 
   return (
-    <section className="chat" aria-label={`Kênh ${currentChannel.name}`}>
+    <section className="chat" aria-label={`Kênh ${channel.name}`}>
       <ChatHeader
-        channel={currentChannel}
+        channel={channel}
         membersOpen={membersOpen}
         onToggleMembers={onToggleMembers}
       />
 
-      <MessageList messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
+      <MessageList key={`list-${storeKey}`} channelName={channel.name} messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
 
       <Composer
-        channelName={currentChannel.name}
+        key={`composer-${storeKey}`}
+        channelName={channel.name}
         mode={mode}
         onSubmit={handleSubmit}
         onSendSticker={handleSticker}

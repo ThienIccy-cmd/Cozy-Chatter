@@ -4,67 +4,100 @@ import { currentUser, initialMessages, initialUnreadId } from "../data/mock";
 let counter = 0;
 const newId = () => `m-${Date.now()}-${counter++}`;
 
-export function useChatMessages() {
-  const [messages, setMessages] = useState(initialMessages);
-  const [firstUnreadId, setFirstUnreadId] = useState(initialUnreadId);
+const EMPTY = { messages: [], firstUnreadId: null };
+
+// Only the starter channel has demo messages; every other channel begins empty
+const seedFor = (storeKey) =>
+  storeKey === "mono/general"
+    ? { messages: initialMessages, firstUnreadId: initialUnreadId }
+    : EMPTY;
+
+// storeKey = "<serverId>/<channelId>". Every channel keeps its own messages while this hook stays mounted.
+export function useChatMessages(storeKey) {
+  const [stores, setStores] = useState({});
+  const { messages, firstUnreadId } = stores[storeKey] ?? seedFor(storeKey);
+
+  const update = useCallback(
+    (change) =>
+      setStores((all) => ({ ...all, [storeKey]: change(all[storeKey] ?? seedFor(storeKey)) })),
+    [storeKey],
+  );
+
+  const setMessages = useCallback(
+    (change) => update((store) => ({ ...store, messages: change(store.messages) })),
+    [update],
+  );
 
   // Later: send over WebSocket here instead of only updating local state
-const sendMessage = useCallback(({ text, replyToId, attachment, sticker }) => {
-  setMessages((list) => [
-    ...list,
-    {
-      id: newId(),
-      authorId: currentUser.id,
-      text,
-      createdAt: Date.now(),
-      replyToId: replyToId ?? null,
-      attachment: attachment ?? null,
-      sticker: sticker ?? null, // when a server exists, send only sticker.id
-      reactions: [],
+  const sendMessage = useCallback(
+    ({ text, replyToId, attachment, sticker }) => {
+      update((store) => ({
+        messages: [
+          ...store.messages,
+          {
+            id: newId(),
+            authorId: currentUser.id,
+            text,
+            createdAt: Date.now(),
+            replyToId: replyToId ?? null,
+            attachment: attachment ?? null,
+            sticker: sticker ?? null, // when a server exists, send only sticker.id
+            reactions: [],
+          },
+        ],
+        firstUnreadId: null,
+      }));
     },
-  ]);
-  setFirstUnreadId(null);
-}, []);
+    [update],
+  );
 
-  const editMessage = useCallback((id, text) => {
-    setMessages((list) =>
-      list.map((m) => (m.id === id ? { ...m, text, editedAt: Date.now() } : m)),
-    );
-  }, []);
+  const editMessage = useCallback(
+    (id, text) => {
+      setMessages((list) =>
+        list.map((m) => (m.id === id ? { ...m, text, editedAt: Date.now() } : m)),
+      );
+    },
+    [setMessages],
+  );
 
-  const deleteMessage = useCallback((id) => {
-    setMessages((list) => list.filter((m) => m.id !== id));
-  }, []);
+  const deleteMessage = useCallback(
+    (id) => setMessages((list) => list.filter((m) => m.id !== id)),
+    [setMessages],
+  );
 
-  const togglePin = useCallback((id) => {
-    setMessages((list) =>
-      list.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m)),
-    );
-  }, []);
+  const togglePin = useCallback(
+    (id) => {
+      setMessages((list) => list.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m)));
+    },
+    [setMessages],
+  );
 
-  const toggleReaction = useCallback((id, emoji) => {
-    setMessages((list) =>
-      list.map((m) => {
-        if (m.id !== id) return m;
+  const toggleReaction = useCallback(
+    (id, emoji) => {
+      setMessages((list) =>
+        list.map((m) => {
+          if (m.id !== id) return m;
 
-        const existing = m.reactions.find((r) => r.emoji === emoji);
-        if (!existing) {
-          return { ...m, reactions: [...m.reactions, { emoji, userIds: [currentUser.id] }] };
-        }
+          const existing = m.reactions.find((r) => r.emoji === emoji);
+          if (!existing) {
+            return { ...m, reactions: [...m.reactions, { emoji, userIds: [currentUser.id] }] };
+          }
 
-        const hasMine = existing.userIds.includes(currentUser.id);
-        const userIds = hasMine
-          ? existing.userIds.filter((userId) => userId !== currentUser.id)
-          : [...existing.userIds, currentUser.id];
+          const hasMine = existing.userIds.includes(currentUser.id);
+          const userIds = hasMine
+            ? existing.userIds.filter((userId) => userId !== currentUser.id)
+            : [...existing.userIds, currentUser.id];
 
-        const reactions = m.reactions
-          .map((r) => (r.emoji === emoji ? { ...r, userIds } : r))
-          .filter((r) => r.userIds.length > 0);
+          const reactions = m.reactions
+            .map((r) => (r.emoji === emoji ? { ...r, userIds } : r))
+            .filter((r) => r.userIds.length > 0);
 
-        return { ...m, reactions };
-      }),
-    );
-  }, []);
+          return { ...m, reactions };
+        }),
+      );
+    },
+    [setMessages],
+  );
 
   return {
     messages,

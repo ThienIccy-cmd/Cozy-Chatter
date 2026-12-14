@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
-import { currentChannel, currentUser } from "../../data/mock";
+import { currentUser } from "../../data/mock";
 import { formatDay, GROUP_WINDOW, isSameDay } from "../../utils/time";
 import MessageItem from "./MessageItem";
 import "./MessageList.css";
@@ -35,7 +35,7 @@ function buildRows(messages, firstUnreadId) {
   return rows;
 }
 
-export default function MessageList({ messages, firstUnreadId, actions }) {
+export default function MessageList({ messages, firstUnreadId, actions, channelName }) {
   const scrollerRef = useRef(null);
   const atBottomRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -78,12 +78,12 @@ export default function MessageList({ messages, firstUnreadId, actions }) {
         ref={scrollerRef}
         onScroll={handleScroll}
         role="log"
-        aria-label={`Tin nhắn trong #${currentChannel.name}`}
+        aria-label={`Tin nhắn trong #${channelName}`}
       >
         {rows.length === 0 && (
           <div className="message-list__empty">
             <strong>Chưa có tin nhắn nào</strong>
-            Hãy gửi lời chào đầu tiên trong #{currentChannel.name}.
+            Hãy gửi lời chào đầu tiên trong #{channelName}.
           </div>
         )}
 

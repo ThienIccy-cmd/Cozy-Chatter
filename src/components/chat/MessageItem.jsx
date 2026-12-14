@@ -1,8 +1,9 @@
 import { memo, useRef, useState } from "react";
-import { CornerDownLeft, Pencil, Pin, SmilePlus, Trash2 } from "lucide-react";
+import { Bookmark, Copy, CornerDownLeft, CornerUpLeft, Pencil, Pin, SmilePlus, Trash2 } from "lucide-react";
 import { currentUser, users } from "../../data/mock";
 import { formatTime } from "../../utils/time";
 import { useDismiss } from "../../hooks/useDismiss";
+import { useOverlay } from "../../overlays/OverlayProvider";
 import EmojiPicker from "./EmojiPicker";
 import MessageText from "./MessageText";
 import "./MessageItem.css";
@@ -33,6 +34,7 @@ const MessageItem = memo(function MessageItem({
   onReact,
   onPin,
 }) {
+  const { toast, showContextMenu, showLightbox } = useOverlay();
   const [pickerOpen, setPickerOpen] = useState(false);
   const reactRef = useRef(null);
   useDismiss(reactRef, pickerOpen, () => setPickerOpen(false));
@@ -40,6 +42,44 @@ const MessageItem = memo(function MessageItem({
   const author = users[message.authorId] ?? UNKNOWN_USER;
   const own = message.authorId === currentUser.id;
   const replyAuthor = replyTarget ? users[replyTarget.authorId] ?? UNKNOWN_USER : null;
+
+  const handleContextMenu = (event) => {
+    const items = [
+      { label: "Trả lời", icon: CornerUpLeft, onSelect: () => onReply(message) },
+      {
+        label: message.pinned ? "Bỏ ghim tin nhắn" : "Ghim tin nhắn",
+        icon: Bookmark,
+        onSelect: () => {
+          onPin(message.id);
+          toast(message.pinned ? "Đã bỏ ghim tin nhắn" : "Đã ghim tin nhắn");
+        },
+      },
+    ];
+
+    if (message.text) {
+      items.push({
+        label: "Sao chép văn bản",
+        icon: Copy,
+        onSelect: async () => {
+          try {
+            await navigator.clipboard.writeText(message.text);
+            toast("Đã sao chép văn bản");
+          } catch {
+            toast("Không thể sao chép văn bản.", { tone: "info" });
+          }
+        },
+      });
+    }
+
+    if (own) {
+      items.push(
+        { divider: true },
+        { label: "Xóa tin nhắn", icon: Trash2, danger: true, onSelect: () => onDelete(message.id) },
+      );
+    }
+
+    showContextMenu(event, items);
+  };
 
   const handleReact = (emoji) => {
     onReact(message.id, emoji);
@@ -49,6 +89,7 @@ const MessageItem = memo(function MessageItem({
   return (
     <article
       className="message"
+      onContextMenu={handleContextMenu}
       data-grouped={grouped || undefined}
       data-picker-open={pickerOpen || undefined}
     >
@@ -104,12 +145,19 @@ const MessageItem = memo(function MessageItem({
   />
 )}
           {message.attachment && (
-            <img
-              className="message__image"
-              src={message.attachment.url}
-              alt={message.attachment.name}
-              loading="lazy"
-            />
+            <button
+              className="message__image-button"
+              type="button"
+              aria-label={`Xem ảnh ${message.attachment.name}`}
+              onClick={() => showLightbox(message.attachment)}
+            >
+              <img
+                className="message__image"
+                src={message.attachment.url}
+                alt={message.attachment.name}
+                loading="lazy"
+              />
+            </button>
           )}
 
           {message.reactions.length > 0 && (
