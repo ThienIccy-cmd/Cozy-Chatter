@@ -1,0 +1,31 @@
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--size, 16px);
+  height: var(--size, 16px);
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.85;
+  animation: spinner-turn 800ms linear infinite;
+}
+
+@keyframes spinner-turn {
+  to { transform: rotate(360deg); }
+}
+
+.loading-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-1);
+  color: var(--text-muted);
+  font: 400 12px/18px var(--font);
+  letter-spacing: 0.27px;
+}
+
+/* A spinner that only fades keeps the "busy" meaning without motion */
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
+}

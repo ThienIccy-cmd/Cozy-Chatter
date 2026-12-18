@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { GROUP_WINDOW, formatTime, isSameDay } from "../../utils/time";
 import Avatar from "../common/Avatar";
+import EmptyState from "../common/EmptyState";
 import Tooltip from "../common/Tooltip";
 import "./DmChat.css";
 
@@ -199,9 +200,11 @@ export default function DmChat({ conversation, people, messages, onSend }) {
           );
         })}
         {messages.length === 0 && (
-          <p className="dm-messages__empty">
-            Đây là khởi đầu cuộc trò chuyện của bạn với {title}.
-          </p>
+          <EmptyState
+            icon={AtSign}
+            title={`Cuộc trò chuyện với ${title}`}
+            description="Đây là khởi đầu cuộc trò chuyện của hai bạn."
+          />
         )}
         <div ref={endRef} />
       </div>

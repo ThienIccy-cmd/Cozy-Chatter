@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
-import { ChevronDown, Hash, Lock, LogOut, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
-import { users } from "../../data/mock";
+import { ChevronDown, Hash, Lock, LogOut, PhoneOff, Plus, Settings, Signal, UserPlus, Volume2 } from "lucide-react";
+import { findVoicePerson } from "../../data/voice";
 import { useDismiss } from "../../hooks/useDismiss";
 import Avatar from "../common/Avatar";
+import Tooltip from "../common/Tooltip";
+import UserControlPanel from "../common/UserControlPanel";
 import "./ChannelSidebar.css";
 
 function SectionHead({ title, addLabel, onAdd }) {
@@ -23,9 +25,19 @@ export default function ChannelSidebar({
   onSelectChannel,
   onCreateChannel,
   onInvite,
-  onSettings,
+  onServerSettings,
   onLeave,
-  onVoiceClick,
+  unread = {},
+  voice,
+  voiceViewing,
+  voiceSelfId,
+  onJoinVoice,
+  onLeaveVoice,
+  muted,
+  deafened,
+  onToggleMute,
+  onToggleDeafen,
+  onSettings,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -33,6 +45,10 @@ export default function ChannelSidebar({
 
   const textChannels = channels.filter((channel) => channel.kind === "text");
   const voiceChannels = channels.filter((channel) => channel.kind === "voice");
+
+  // People shown under a voice channel: the usual crowd, plus you once you have joined
+  const listFor = (channel) =>
+    voice?.channelId === channel.id ? [...(channel.participants ?? []), voiceSelfId] : (channel.participants ?? []);
 
   const choose = (action) => () => {
     setMenuOpen(false);
@@ -59,7 +75,7 @@ export default function ChannelSidebar({
               <UserPlus size={15} strokeWidth={1.7} />
               <span>Mời mọi người</span>
             </button>
-            <button className="menu__item" type="button" role="menuitem" onClick={choose(onSettings)}>
+            <button className="menu__item" type="button" role="menuitem" onClick={choose(onServerSettings)}>
               <Settings size={15} strokeWidth={1.7} />
               <span>Cài đặt server</span>
             </button>
@@ -80,6 +96,7 @@ export default function ChannelSidebar({
               className="channel-sidebar__channel"
               type="button"
               aria-current={channel.id === activeChannelId ? "page" : undefined}
+              data-unread={unread[channel.id]?.count > 0 || undefined}
               onClick={() => onSelectChannel(channel.id)}
             >
               {channel.private ? (
@@ -88,6 +105,11 @@ export default function ChannelSidebar({
                 <Hash size={18} strokeWidth={1.7} aria-hidden="true" />
               )}
               <span>{channel.name}</span>
+              {unread[channel.id]?.mentions > 0 && (
+                <span className="channel-sidebar__mentions" aria-label={`${unread[channel.id].mentions} lượt nhắc`}>
+                  {unread[channel.id].mentions}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -96,17 +118,22 @@ export default function ChannelSidebar({
           <SectionHead title="Kênh thoại" addLabel="Tạo kênh thoại" onAdd={() => onCreateChannel("voice")} />
           {voiceChannels.map((channel) => (
             <div key={channel.id}>
-              <button className="channel-sidebar__channel" type="button" onClick={onVoiceClick}>
+              <button
+                className="channel-sidebar__channel"
+                type="button"
+                aria-current={voiceViewing && voice?.channelId === channel.id ? "page" : undefined}
+                onClick={() => onJoinVoice(channel)}
+              >
                 <Volume2 size={17} strokeWidth={1.7} aria-hidden="true" />
                 <span>{channel.name}</span>
               </button>
 
-              {channel.participants?.length > 0 && (
+              {listFor(channel).length > 0 && (
                 <ul className="channel-sidebar__people">
-                  {channel.participants.map((id) => (
+                  {listFor(channel).map((id) => (
                     <li key={id}>
-                      <Avatar user={users[id]} size={20} status={false} />
-                      <span>{users[id].name}</span>
+                      <Avatar user={findVoicePerson(id)} size={20} status={false} />
+                      <span>{findVoicePerson(id).name}</span>
                     </li>
                   ))}
                 </ul>
@@ -115,6 +142,31 @@ export default function ChannelSidebar({
           ))}
         </nav>
       </div>
+
+      {voice && (
+        <div className="voice-status">
+          <div className="voice-status__info">
+            <Signal size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span className="voice-status__text">
+              <span className="voice-status__title">Đã kết nối Voice</span>
+              <span className="voice-status__sub">{voice.channelName} · 24ms</span>
+            </span>
+          </div>
+          <Tooltip label="Rời kênh thoại">
+            <button className="voice-status__leave" type="button" aria-label="Rời kênh thoại" onClick={onLeaveVoice}>
+              <PhoneOff size={16} strokeWidth={1.8} />
+            </button>
+          </Tooltip>
+        </div>
+      )}
+
+      <UserControlPanel
+        muted={muted}
+        deafened={deafened}
+        onToggleMute={onToggleMute}
+        onToggleDeafen={onToggleDeafen}
+        onSettings={onSettings}
+      />
     </aside>
   );
 }

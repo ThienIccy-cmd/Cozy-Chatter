@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, Hash } from "lucide-react";
 import { currentUser } from "../../data/mock";
 import { formatDay, GROUP_WINDOW, isSameDay } from "../../utils/time";
+import EmptyState from "../common/EmptyState";
+import { MessageSkeleton } from "../common/Skeleton";
 import MessageItem from "./MessageItem";
 import "./MessageList.css";
 
@@ -35,7 +37,7 @@ function buildRows(messages, firstUnreadId) {
   return rows;
 }
 
-export default function MessageList({ messages, firstUnreadId, actions, channelName }) {
+export default function MessageList({ messages, firstUnreadId, actions, channelName, loading }) {
   const scrollerRef = useRef(null);
   const atBottomRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -79,15 +81,19 @@ export default function MessageList({ messages, firstUnreadId, actions, channelN
         onScroll={handleScroll}
         role="log"
         aria-label={`Tin nhắn trong #${channelName}`}
+        aria-busy={loading || undefined}
       >
-        {rows.length === 0 && (
-          <div className="message-list__empty">
-            <strong>Chưa có tin nhắn nào</strong>
-            Hãy gửi lời chào đầu tiên trong #{channelName}.
-          </div>
+        {loading && <MessageSkeleton rows={4} />}
+
+        {!loading && rows.length === 0 && (
+          <EmptyState
+            icon={Hash}
+            title={`Chào mừng đến với #${channelName}`}
+            description="Đây là điểm khởi đầu của kênh này."
+          />
         )}
 
-        {rows.map((row) => {
+        {!loading && rows.map((row) => {
           if (row.type === "day") {
             return (
               <div className="separator" role="separator" key={row.key}>

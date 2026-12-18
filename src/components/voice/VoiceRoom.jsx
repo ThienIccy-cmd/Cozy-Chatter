@@ -1,0 +1,220 @@
+import { useState } from "react";
+import {
+  Headphones,
+  HeadphoneOff,
+  LayoutGrid,
+  Mic,
+  MicOff,
+  Monitor,
+  MonitorUp,
+  MessageSquare,
+  PhoneOff,
+  Video,
+  VideoOff,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { findVoicePerson } from "../../data/voice";
+import Avatar from "../common/Avatar";
+import Tooltip from "../common/Tooltip";
+import UserVolumePopover from "./UserVolumePopover";
+import "./voice.css";
+
+const columnsFor = (count) => (count <= 1 ? 1 : count <= 4 ? 2 : 3);
+
+function Tile({ tile, speaking, settings, cameraOn, onOpenVolume }) {
+  const { person, participant } = tile;
+  const isScreen = tile.kind === "screen";
+  const localMuted = settings?.muted;
+
+  const openAt = (event) => {
+    if (participant?.self || isScreen) return;
+    event.preventDefault();
+    onOpenVolume(person, event.clientX, event.clientY);
+  };
+
+  // Keyboard users: the Menu key or Shift+F10 opens the same popover
+  const openFromKeyboard = (event) => {
+    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+    if (participant?.self || isScreen) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    onOpenVolume(person, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  };
+
+  const label = isScreen ? `${person.name} (Màn hình)` : person.name;
+
+  return (
+    <div
+      className="tile"
+      data-speaking={speaking || undefined}
+      data-kind={tile.kind}
+      tabIndex={0}
+      aria-label={label}
+      onContextMenu={openAt}
+      onKeyDown={openFromKeyboard}
+    >
+      {isScreen ? (
+        <>
+          <div className="tile__screen" aria-hidden="true">
+            <Monitor size={24} strokeWidth={1.5} />
+          </div>
+          <span className="tile__live">TRỰC TIẾP</span>
+          <span className="tile__tag">{label}</span>
+        </>
+      ) : (
+        <>
+          <Avatar user={person} size={64} status={false} />
+          <span className="tile__tag">
+            <span>{label}</span>
+            {participant.muted ? (
+              <MicOff className="tile__icon tile__icon--off" size={12} strokeWidth={2} aria-label="Đã tắt micro" />
+            ) : (
+              speaking && <Mic className="tile__icon tile__icon--live" size={12} strokeWidth={2} aria-label="Đang nói" />
+            )}
+            {participant.self && cameraOn && <Video className="tile__icon" size={12} strokeWidth={2} aria-label="Camera đang bật" />}
+            {localMuted && <VolumeX className="tile__icon tile__icon--off" size={12} strokeWidth={2} aria-label="Đã tắt tiếng cục bộ" />}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ControlButton({ label, onClick, pressed, off, danger, children }) {
+  return (
+    <Tooltip label={label}>
+      <button
+        className="voice__btn"
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        data-off={off || undefined}
+        data-danger={danger || undefined}
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    </Tooltip>
+  );
+}
+
+export default function VoiceRoom({
+  channelName,
+  participants,
+  speakingId,
+  muted,
+  deafened,
+  cameraOn,
+  sharing,
+  userSettings,
+  onToggleMute,
+  onToggleDeafen,
+  onToggleCamera,
+  onShare,
+  onLeave,
+  onChat,
+  onUserVolume,
+  onUserLocalMute,
+}) {
+  const [spotlight, setSpotlight] = useState(false);
+  const [popover, setPopover] = useState(null); // { person, x, y }
+
+  // The self tile turns into the screen tile while you present
+  const tiles = participants.map((participant) => {
+    const person = findVoicePerson(participant.id);
+    return participant.self && sharing
+      ? { key: `screen-${participant.id}`, kind: "screen", person, participant }
+      : { key: participant.id, kind: "user", person, participant };
+  });
+
+  // Spotlight layout: the screen share (or the current speaker) goes first and big
+  const featured = tiles.find((tile) => tile.kind === "screen") ?? tiles.find((tile) => tile.participant.id === speakingId);
+  const ordered = spotlight && featured ? [featured, ...tiles.filter((tile) => tile !== featured)] : tiles;
+  const columns = spotlight ? Math.max(ordered.length - 1, 1) : columnsFor(ordered.length);
+
+  const MicIcon = muted || deafened ? MicOff : Mic;
+  const HeadphoneIcon = deafened ? HeadphoneOff : Headphones;
+  const CameraIcon = cameraOn ? Video : VideoOff;
+
+  return (
+    <section className="chat voice" aria-label={`Phòng thoại ${channelName}`}>
+      <header className="voice__header">
+        <div className="voice__title">
+          <Volume2 size={18} strokeWidth={1.7} aria-hidden="true" />
+          <h1>{channelName}</h1>
+          <span className="voice__count">{participants.length} người</span>
+        </div>
+
+        <div className="voice__tools">
+          <Tooltip label={spotlight ? "Xem dạng lưới" : "Tập trung người đang nói"}>
+            <button
+              className="voice__tool"
+              type="button"
+              aria-label={spotlight ? "Xem dạng lưới" : "Tập trung người đang nói"}
+              aria-pressed={spotlight}
+              onClick={() => setSpotlight((value) => !value)}
+            >
+              <LayoutGrid size={14} strokeWidth={1.8} />
+            </button>
+          </Tooltip>
+          <Tooltip label="Chat của kênh thoại">
+            <button className="voice__tool" type="button" aria-label="Chat của kênh thoại" onClick={onChat}>
+              <MessageSquare size={14} strokeWidth={1.8} />
+            </button>
+          </Tooltip>
+        </div>
+      </header>
+
+      <div
+        className="voice__stage"
+        data-layout={spotlight ? "spotlight" : "grid"}
+        style={{ "--cols": columns }}
+      >
+        {ordered.map((tile) => (
+          <Tile
+            key={tile.key}
+            tile={tile}
+            speaking={tile.kind === "user" && tile.participant.id === speakingId && !tile.participant.muted}
+            settings={userSettings[tile.participant.id]}
+            cameraOn={cameraOn}
+            onOpenVolume={(person, x, y) => setPopover({ person, x, y })}
+          />
+        ))}
+      </div>
+
+      <div className="voice__controls">
+        <div className="voice__bar" role="toolbar" aria-label="Điều khiển cuộc gọi">
+          <ControlButton label={muted ? "Bật micro" : "Tắt micro"} off={muted || deafened} onClick={onToggleMute}>
+            <MicIcon size={18} strokeWidth={1.8} />
+          </ControlButton>
+          <ControlButton label={deafened ? "Bật âm thanh" : "Tắt âm thanh"} off={deafened} onClick={onToggleDeafen}>
+            <HeadphoneIcon size={18} strokeWidth={1.8} />
+          </ControlButton>
+          <ControlButton label={cameraOn ? "Tắt camera" : "Bật camera"} pressed={cameraOn} onClick={onToggleCamera}>
+            <CameraIcon size={18} strokeWidth={1.8} />
+          </ControlButton>
+          <ControlButton label={sharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"} pressed={Boolean(sharing)} onClick={onShare}>
+            <MonitorUp size={18} strokeWidth={1.8} />
+          </ControlButton>
+          <ControlButton label="Rời cuộc gọi" danger onClick={onLeave}>
+            <PhoneOff size={18} strokeWidth={1.8} />
+          </ControlButton>
+        </div>
+      </div>
+
+      {popover && (
+        <UserVolumePopover
+          user={popover.person}
+          x={popover.x}
+          y={popover.y}
+          volume={userSettings[popover.person.id]?.volume ?? 100}
+          localMuted={userSettings[popover.person.id]?.muted ?? false}
+          onVolume={(volume) => onUserVolume(popover.person.id, volume)}
+          onToggleMute={() => onUserLocalMute(popover.person.id)}
+          onClose={() => setPopover(null)}
+        />
+      )}
+    </section>
+  );
+}

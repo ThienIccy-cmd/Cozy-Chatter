@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { Headphones, HeadphoneOff, LogOut, Mic, MicOff, Plus, Search, Users } from "lucide-react";
-import { currentUser } from "../../data/mock";
-import { useOverlay } from "../../overlays/OverlayProvider";
+import { useMemo, useState } from "react";
+import { Plus, Search, Users } from "lucide-react";
 import Avatar from "../common/Avatar";
-import Tooltip from "../common/Tooltip";
+import UserControlPanel from "../common/UserControlPanel";
 import "./DmSidebar.css";
 
 function GroupAvatar({ members }) {
@@ -11,10 +9,10 @@ function GroupAvatar({ members }) {
   return (
     <span className="dm-group-avatar" aria-hidden="true">
       <span className="dm-group-avatar__item dm-group-avatar__item--top">
-        <Avatar user={first} size={24} status={false} />
+        <Avatar user={first} size={22} status={false} />
       </span>
       <span className="dm-group-avatar__item dm-group-avatar__item--bottom">
-        <Avatar user={second} size={24} status={false} />
+        <Avatar user={second} size={22} status={false} />
       </span>
     </span>
   );
@@ -59,12 +57,13 @@ export default function DmSidebar({
   activeDmId,
   onOpenFriends,
   onOpenDm,
-  onSignOut,
+  muted,
+  deafened,
+  onToggleMute,
+  onToggleDeafen,
+  onSettings,
 }) {
-  const { toast } = useOverlay();
   const [query, setQuery] = useState("");
-  const [muted, setMuted] = useState(false);
-  const [deafened, setDeafened] = useState(false);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -74,28 +73,6 @@ export default function DmSidebar({
       return name.toLowerCase().includes(needle);
     });
   }, [conversations, people, query]);
-
-  const toggleMute = () => {
-    setMuted((value) => {
-      toast(value ? "Đã bật micro" : "Đã tắt micro", { tone: "info" });
-      return !value;
-    });
-  };
-
-  // Ctrl+M mutes the mic while the DM screen is open
-  useEffect(() => {
-    const handleKey = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "m") {
-        event.preventDefault();
-        toggleMute();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  });
-
-  const MicIcon = muted ? MicOff : Mic;
-  const HeadphoneIcon = deafened ? HeadphoneOff : Headphones;
 
   return (
     <aside className="dm-sidebar" aria-label="Tin nhắn trực tiếp">
@@ -143,43 +120,13 @@ export default function DmSidebar({
         {visible.length === 0 && <p className="dm-sidebar__empty">Không có cuộc trò chuyện nào.</p>}
       </div>
 
-      <footer className="dm-user">
-        <div className="dm-user__info">
-          <Avatar user={currentUser} size={32} dot={10} />
-          <span className="dm-user__text">
-            <span className="dm-user__name">{currentUser.name}</span>
-            <span className="dm-user__status">#{currentUser.status}</span>
-          </span>
-        </div>
-
-        <div className="dm-user__actions">
-          <Tooltip label={muted ? "Bật micro (Ctrl+M)" : "Tắt micro (Ctrl+M)"}>
-            <button
-              type="button"
-              aria-label={muted ? "Bật micro" : "Tắt micro"}
-              aria-pressed={muted}
-              onClick={toggleMute}
-            >
-              <MicIcon size={14} strokeWidth={1.8} />
-            </button>
-          </Tooltip>
-          <Tooltip label={deafened ? "Bật âm thanh" : "Tắt âm thanh"}>
-            <button
-              type="button"
-              aria-label={deafened ? "Bật âm thanh" : "Tắt âm thanh"}
-              aria-pressed={deafened}
-              onClick={() => setDeafened((v) => !v)}
-            >
-              <HeadphoneIcon size={14} strokeWidth={1.8} />
-            </button>
-          </Tooltip>
-          <Tooltip label="Đăng xuất">
-            <button type="button" aria-label="Đăng xuất" onClick={onSignOut}>
-              <LogOut size={14} strokeWidth={1.8} />
-            </button>
-          </Tooltip>
-        </div>
-      </footer>
+      <UserControlPanel
+        muted={muted}
+        deafened={deafened}
+        onToggleMute={onToggleMute}
+        onToggleDeafen={onToggleDeafen}
+        onSettings={onSettings}
+      />
     </aside>
   );
 }

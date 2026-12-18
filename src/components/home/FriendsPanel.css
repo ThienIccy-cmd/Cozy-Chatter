@@ -7,7 +7,7 @@
   align-items: center;
   height: 48px;
   padding: 0 16px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--tint-1);
   box-shadow: inset 0 -1px 0 var(--border-soft);
 }
 
@@ -55,34 +55,34 @@
 }
 
 .friends__tab:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
   color: var(--text-strong);
 }
 
 .friends__tab[data-active] {
-  background: rgba(255, 255, 255, 0.16);
-  color: var(--text-strong);
+  background: var(--selected-bg);
+  color: var(--selected-text);
 }
 
 .friends__tab--primary {
   margin-left: 8px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0d0e11;
+  background: var(--btn-bg);
+  color: var(--btn-text);
   font-weight: 600;
   text-shadow: none;
 }
 
 .friends__tab--primary:hover {
-  background: #fff;
-  color: #0d0e11;
+  background: var(--btn-bg-hover);
+  color: var(--btn-text);
 }
 
 .friends__badge {
   min-width: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0d0e11;
+  background: var(--btn-bg);
+  color: var(--btn-text);
   font: 500 10px/15px var(--font);
   text-align: center;
   text-shadow: none;
@@ -123,7 +123,7 @@
   border: 1px solid transparent;
   border-radius: 9px;
   outline: none;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
   color: var(--text);
   font: 400 12px/18px var(--font);
   text-shadow: none;
@@ -143,7 +143,7 @@
 .friends__search input:focus,
 .friends__add-row input:focus {
   border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--tint-3);
 }
 
 /* ---------- Sections ---------- */
@@ -189,7 +189,7 @@
 }
 
 .friend:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--tint-2);
 }
 
 .friend__info {
@@ -229,14 +229,14 @@
   padding: 0;
   border: 0;
   border-radius: 9px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--well);
   color: var(--text-dim);
   cursor: pointer;
   transition: background var(--ease), color var(--ease);
 }
 
 .friend__button:hover {
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--well-hover);
   color: var(--text-strong);
 }
 
@@ -256,7 +256,7 @@
   flex: 1;
   height: 40px;
   padding: 0 16px;
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: var(--line-2);
 }
 
 .friends__add-row button {
@@ -265,8 +265,8 @@
   padding: 0 24px;
   border: 0;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0d0e11;
+  background: var(--btn-bg);
+  color: var(--btn-text);
   font: 600 12px/18px var(--font);
   text-shadow: none;
   cursor: pointer;
@@ -274,7 +274,7 @@
 }
 
 .friends__add-row button:hover {
-  background: #fff;
+  background: var(--btn-bg-hover);
 }
 
 .friends__add-row button:active {

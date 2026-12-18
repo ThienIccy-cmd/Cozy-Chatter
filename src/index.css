@@ -1,7 +1,7 @@
 :root {
   --font: "Poppins", sans-serif;
 
-  --bg: #f4f5f7;
+  --bg: #eef0f5;
 
   --noise: none;
   --glass: none;
@@ -19,10 +19,10 @@
   --border-strong: #9ca3af;
   --specular: none;
   --specular-soft: none;
-  --shadow-glass: 0 1px 3px rgba(0, 0, 0, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-popup: 0 10px 25px rgba(0, 0, 0, 0.12),
-    0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-glass: 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 6px 20px rgba(15, 23, 42, 0.05);
+  --shadow-popup: 0 18px 48px rgba(15, 23, 42, 0.18),
+    0 2px 8px rgba(15, 23, 42, 0.08);
 
   --fill: #f3f4f6;
   --fill-hover: #e5e7eb;
@@ -39,6 +39,43 @@
   --accent-gradient: linear-gradient(180deg, #111827 0%, #374151 100%);
   --danger: #ef4444;
   --online: #3ba55d;
+
+
+  /* Translucent ink overlays. Use these instead of hard-coded rgba(255,255,255,x):
+     they stay visible on a light surface and flip to white-alpha in dark mode. */
+  --tint-1: rgba(15, 23, 42, 0.04);
+  --tint-2: rgba(15, 23, 42, 0.06);
+  --tint-3: rgba(15, 23, 42, 0.09);
+  --tint-4: rgba(15, 23, 42, 0.13);
+  --line-1: rgba(15, 23, 42, 0.08);
+  --line-2: rgba(15, 23, 42, 0.14);
+  --line-3: rgba(15, 23, 42, 0.28);
+  --well: rgba(15, 23, 42, 0.05);        /* inset fields, icon buttons */
+  --well-hover: rgba(15, 23, 42, 0.09);
+  --header-tint: rgba(15, 23, 42, 0.02);
+
+  --btn-bg: #111827;                     /* primary button */
+  --btn-bg-hover: #1f2937;
+  --btn-text: #ffffff;
+
+  --seg-active: #ffffff;                 /* raised pill inside a segmented control */
+  --seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+  --selected-bg: rgba(79, 70, 229, 0.1); /* active channel / tab / row */
+  --selected-text: #4338ca;
+  --ring: rgba(79, 70, 229, 0.22);       /* focus ring */
+
+  --avatar-bg: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
+  --avatar-text: #4338ca;
+  --avatar-border: rgba(79, 70, 229, 0.2);
+  --avatar-gap: #ffffff;                 /* ring that separates the status dot */
+
+  --banner-bg: linear-gradient(135deg, #c7d2fe 0%, #e9d5ff 55%, #fbcfe8 100%);
+  --danger-text: #dc2626;                /* failed message text */
+  --warn-icon: #d97706;
+  --skeleton: rgba(15, 23, 42, 0.07);
+  --skeleton-strong: rgba(15, 23, 42, 0.11);
+  --surface-overlay: #ffffff;            /* modals, menus, toasts */
+  --scrim: rgba(15, 23, 42, 0.4);
 
   --radius-panel: 20px;
   --radius-pill: 999px;
@@ -72,6 +109,40 @@
 
   --accent: #818cf8;
   --accent-gradient: linear-gradient(180deg, #ffffff 0%, #c9ced9 100%);
+
+  --tint-1: rgba(255, 255, 255, 0.05);
+  --tint-2: rgba(255, 255, 255, 0.08);
+  --tint-3: rgba(255, 255, 255, 0.12);
+  --tint-4: rgba(255, 255, 255, 0.18);
+  --line-1: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.18);
+  --line-3: rgba(255, 255, 255, 0.34);
+  --well: rgba(0, 0, 0, 0.25);
+  --well-hover: rgba(0, 0, 0, 0.4);
+  --header-tint: rgba(255, 255, 255, 0.03);
+
+  --btn-bg: rgba(255, 255, 255, 0.92);
+  --btn-bg-hover: #ffffff;
+  --btn-text: #0d0e11;
+
+  --seg-active: rgba(255, 255, 255, 0.12);
+  --seg-shadow: none;
+  --selected-bg: rgba(255, 255, 255, 0.14);
+  --selected-text: #ffffff;
+  --ring: rgba(255, 255, 255, 0.1);
+
+  --avatar-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 14.6%, rgba(255, 255, 255, 0.08) 85.4%);
+  --avatar-text: #f3f4f6;
+  --avatar-border: rgba(255, 255, 255, 0.22);
+  --avatar-gap: #181b22;
+
+  --banner-bg: linear-gradient(164deg, rgba(255, 255, 255, 0.2) 14.645%, rgba(255, 255, 255, 0.07) 48%, rgba(13, 14, 17, 0.65) 85.355%);
+  --danger-text: #fca5a5;
+  --warn-icon: #f0b232;
+  --skeleton: rgba(255, 255, 255, 0.08);
+  --skeleton-strong: rgba(255, 255, 255, 0.12);
+  --surface-overlay: #1d2028;
+  --scrim: rgba(4, 5, 8, 0.55);
 }
 
 * {
@@ -155,9 +226,9 @@ body {
 
 ::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(255, 226, 200, 0.2);
+  background: var(--line-3);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--text-muted);
 }

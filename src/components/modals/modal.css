@@ -8,7 +8,7 @@
   justify-content: center;
   padding: 24px;
   overflow-y: auto;
-  background: rgba(4, 5, 8, 0.5);
+  background: var(--scrim);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   animation: overlay-fade 160ms ease-out;
@@ -65,7 +65,7 @@
 }
 
 .modal__close:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
   color: var(--text);
 }
 
@@ -132,10 +132,10 @@
   width: 100%;
   height: 44px;
   padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--line-2);
   border-radius: 9px;
   outline: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint-1);
   color: var(--text);
   font: 400 13px/19px var(--font);
   text-shadow: none;
@@ -147,13 +147,13 @@
 }
 
 .ui-input:hover {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: var(--line-3);
 }
 
 .ui-input:focus {
   border-color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .ui-input[data-icon] {
@@ -198,7 +198,7 @@
 }
 
 .ui-input-action:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
   color: var(--text);
 }
 
@@ -242,22 +242,22 @@
 }
 
 .ui-btn--primary {
-  background: rgba(255, 255, 255, 0.92);
-  color: #0d0e11;
+  background: var(--btn-bg);
+  color: var(--btn-text);
 }
 
 .ui-btn--primary:hover:not(:disabled) {
-  background: #fff;
+  background: var(--btn-bg-hover);
 }
 
 .ui-btn--secondary {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
   color: var(--text);
   font-weight: 500;
 }
 
 .ui-btn--secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--tint-4);
 }
 
 .ui-btn--ghost {
@@ -268,7 +268,7 @@
 }
 
 .ui-btn--ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
   color: var(--text);
 }
 
@@ -293,7 +293,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint-1);
 }
 
 .ui-segmented__item {
@@ -315,9 +315,10 @@
 
 .ui-segmented__item[aria-selected="true"],
 .ui-segmented__item[aria-checked="true"] {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  border-color: var(--line-1);
+  background: var(--seg-active);
+  box-shadow: var(--seg-shadow);
+  color: var(--text-strong);
 }
 
 /* Switch */
@@ -329,7 +330,7 @@
   padding: 0;
   border: 0;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--tint-4);
   cursor: pointer;
   transition: background var(--ease);
 }
@@ -343,15 +344,16 @@
   height: 14px;
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
   transition: transform var(--ease), background var(--ease);
 }
 
 .ui-switch[aria-checked="true"] {
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--btn-bg);
 }
 
 .ui-switch[aria-checked="true"]::after {
-  background: #0d0e11;
+  background: var(--btn-text);
   transform: translateX(14px);
 }
 
@@ -371,13 +373,13 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
 }
 
 .ui-rule {
   height: 1px;
   border: 0;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
 }
 
 /* Selectable option cards (channel type, server template) */
@@ -387,9 +389,9 @@
   gap: 12px;
   width: 100%;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--line-1);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--tint-1);
   color: var(--text-muted);
   text-align: left;
   text-shadow: none;
@@ -398,13 +400,13 @@
 }
 
 .ui-option:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
 }
 
 .ui-option[aria-checked="true"] {
-  border-color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
+  border-color: var(--selected-text);
+  background: var(--selected-bg);
+  color: var(--text-strong);
 }
 
 /* ---------- Create server ---------- */
@@ -426,9 +428,9 @@
   height: 72px;
   padding: 0;
   overflow: hidden;
-  border: 1px dashed rgba(255, 255, 255, 0.4);
+  border: 1px dashed var(--line-3);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint-1);
   color: var(--text);
   font: 400 11px/15px var(--font);
   text-shadow: none;
@@ -438,7 +440,7 @@
 
 .server-icon__button:hover {
   border-color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
   color: var(--text);
 }
 
@@ -460,7 +462,7 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
 }
 
 .server-templates__text {
@@ -539,9 +541,9 @@
   align-items: center;
   gap: 8px;
   padding: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--line-2);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint-1);
 }
 
 .invite-link__input {
@@ -609,10 +611,10 @@
   width: 100%;
   height: 44px;
   padding: 0 16px 0 45px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--line-2);
   border-radius: 9px;
   outline: 0;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint-1);
   color: var(--text);
   font: 400 14px/21px var(--font);
   text-shadow: none;
@@ -625,7 +627,7 @@
 
 .switcher__input:focus {
   border-color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
 }
 
 .switcher__list {
@@ -655,8 +657,13 @@
 }
 
 .switcher__item[aria-selected="true"] {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  background: var(--selected-bg);
+  color: var(--text-strong);
+}
+
+.switcher__item + .switcher__heading,
+.switcher__list > div + div > .switcher__heading {
+  margin-top: 12px;
 }
 
 .switcher__icon {
@@ -673,7 +680,7 @@
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--tint-3);
   color: var(--text);
   font: 600 11px/1 var(--font);
 }
@@ -699,9 +706,9 @@
 .switcher__enter {
   margin-left: auto;
   padding: 3px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid var(--line-2);
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--tint-1);
   color: var(--text);
   font: 500 10px/15px var(--font);
   letter-spacing: 0.5px;
@@ -717,7 +724,7 @@
 .switcher__footer {
   margin: 12px 0 0;
   padding: 12px 8px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line-1);
   color: var(--text-label);
   font: 400 11px/16.5px var(--font);
 }

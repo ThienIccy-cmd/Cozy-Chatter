@@ -38,7 +38,7 @@
 .separator__line {
   flex: 1;
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
 }
 
 .separator__label {
@@ -47,7 +47,7 @@
 }
 
 .separator--unread .separator__line {
-  background: rgba(255, 255, 255, 0.42);
+  background: var(--tint-4);
 }
 
 .separator--unread .separator__label {
@@ -69,7 +69,7 @@
   background: var(--glass-elevated);
   backdrop-filter: blur(22px) saturate(180%);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
-  box-shadow: var(--specular), 0 12px 28px rgba(0, 0, 0, 0.34);
+  box-shadow: var(--shadow-popup);
   color: var(--text-strong);
   font: 500 12px/16px var(--font);
   cursor: pointer;
@@ -77,6 +77,6 @@
 }
 
 .jump-button:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--tint-4);
   transform: translateY(-1px);
 }

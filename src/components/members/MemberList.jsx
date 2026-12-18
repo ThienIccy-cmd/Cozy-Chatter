@@ -3,6 +3,9 @@ import { currentUser } from "../../data/mock";
 import { useMembers } from "../../hooks/useMembers";
 import { canManage } from "../../utils/roles";
 import ConfirmDialog from "../common/ConfirmDialog";
+import { LoadingRow } from "../common/Spinner";
+import { MemberSkeleton } from "../common/Skeleton";
+import { useFirstLoad } from "../../hooks/useFirstLoad";
 import MemberContextMenu from "./MemberContextMenu";
 import ProfilePopup from "./ProfilePopup";
 import "./MemberList.css";
@@ -127,10 +130,18 @@ export default function MemberList() {
   const menuMember = menu && findMember(menu.id);
   const pendingMember = pending && findMember(pending.id);
 
+  const loading = useFirstLoad("members", 700);
+
   return (
     <>
-      <aside className="member-list" aria-label="Thành viên">
-        {groups.map((group) => (
+      <aside className="member-list" aria-label="Thành viên" aria-busy={loading || undefined}>
+        {loading ? (
+          <>
+            <MemberSkeleton rows={5} />
+            <LoadingRow />
+          </>
+        ) : (
+          groups.map((group) => (
           <section className="member-group" data-group={group.id} key={group.id}>
             <h2 className="member-group__title">
               {group.label} — {group.members.length}
@@ -148,7 +159,8 @@ export default function MemberList() {
               ))}
             </ul>
           </section>
-        ))}
+          ))
+        )}
       </aside>
 
       {profileMember && (
