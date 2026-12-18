@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react";
-import { Bookmark, Copy, CornerDownLeft, CornerUpLeft, Pencil, Pin, SmilePlus, Trash2 } from "lucide-react";
+import { Bookmark, CircleAlert, Clock, Copy, CornerDownLeft, CornerUpLeft, Pencil, Pin, SmilePlus, Trash2 } from "lucide-react";
 import { currentUser, users } from "../../data/mock";
 import { formatTime } from "../../utils/time";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -33,6 +33,8 @@ const MessageItem = memo(function MessageItem({
   onDelete,
   onReact,
   onPin,
+  onRetry,
+  onDiscard,
 }) {
   const { toast, showContextMenu, showLightbox } = useOverlay();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -43,7 +45,20 @@ const MessageItem = memo(function MessageItem({
   const own = message.authorId === currentUser.id;
   const replyAuthor = replyTarget ? users[replyTarget.authorId] ?? UNKNOWN_USER : null;
 
+  const sending = message.status === "sending";
+  const failed = message.status === "failed";
+
   const handleContextMenu = (event) => {
+    // A message that is not delivered yet only offers what makes sense for it
+    if (sending) return;
+    if (failed) {
+      showContextMenu(event, [
+        { label: "Thử lại", icon: CornerUpLeft, onSelect: () => onRetry(message.id) },
+        { divider: true },
+        { label: "Xóa tin nhắn", icon: Trash2, danger: true, onSelect: () => onDiscard(message.id) },
+      ]);
+      return;
+    }
     const items = [
       { label: "Trả lời", icon: CornerUpLeft, onSelect: () => onReply(message) },
       {
@@ -92,6 +107,7 @@ const MessageItem = memo(function MessageItem({
       onContextMenu={handleContextMenu}
       data-grouped={grouped || undefined}
       data-picker-open={pickerOpen || undefined}
+      data-status={message.status}
     >
       {message.replyToId &&
         (replyTarget ? (
@@ -126,6 +142,7 @@ const MessageItem = memo(function MessageItem({
                 {formatTime(message.createdAt)}
               </time>
               {message.pinned && <Pin className="message__pin" size={12} strokeWidth={1.8} />}
+              {sending && <span className="message__status">Đang gửi...</span>}
             </header>
           )}
 
@@ -133,6 +150,7 @@ const MessageItem = memo(function MessageItem({
             <p className="message__text">
                 <MessageText text={message.text} />
                 {message.editedAt && <span className="message__edited">(đã chỉnh sửa)</span>}
+                {sending && <Clock className="message__clock" size={13} strokeWidth={1.8} aria-label="Đang gửi" />}
             </p>
             )}
             {message.sticker && (
@@ -160,6 +178,15 @@ const MessageItem = memo(function MessageItem({
             </button>
           )}
 
+          {failed && (
+            <div className="message__failure" role="alert">
+              <CircleAlert size={14} strokeWidth={1.8} aria-hidden="true" />
+              <span>Gửi tin nhắn thất bại.</span>
+              <button type="button" onClick={() => onRetry(message.id)}>Thử lại</button>
+              <button type="button" onClick={() => onDiscard(message.id)}>Xóa</button>
+            </div>
+          )}
+
           {message.reactions.length > 0 && (
             <div className="message__reactions">
               {message.reactions.map((reaction) => {
@@ -183,6 +210,7 @@ const MessageItem = memo(function MessageItem({
         </div>
       </div>
 
+      {!message.status && (
       <div className="message__toolbar">
         <div className="message__react" ref={reactRef}>
           <ToolButton label="Thêm reaction" onClick={() => setPickerOpen((open) => !open)}>
@@ -211,6 +239,7 @@ const MessageItem = memo(function MessageItem({
   </>
 )}
       </div>
+      )}
     </article>
   );
 });

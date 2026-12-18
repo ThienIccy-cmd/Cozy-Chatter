@@ -1,10 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { currentUser, initialMessages, initialUnreadId } from "../data/mock";
 
 let counter = 0;
 const newId = () => `m-${Date.now()}-${counter++}`;
 
 const EMPTY = { messages: [], firstUnreadId: null };
+const SEND_DELAY_MS = 600; // how long a message shows "Đang gửi..." before it settles
 
 // Only the starter channel has demo messages; every other channel begins empty
 const seedFor = (storeKey) =>
@@ -13,8 +14,11 @@ const seedFor = (storeKey) =>
     : EMPTY;
 
 // storeKey = "<serverId>/<channelId>". Every channel keeps its own messages while this hook stays mounted.
-export function useChatMessages(storeKey) {
+// isOnline() is asked when a send finishes: offline means the message fails and can be retried.
+export function useChatMessages(storeKey, isOnline = () => true) {
   const [stores, setStores] = useState({});
+  const onlineRef = useRef(isOnline);
+  onlineRef.current = isOnline;
   const { messages, firstUnreadId } = stores[storeKey] ?? seedFor(storeKey);
 
   const update = useCallback(
@@ -28,28 +32,73 @@ export function useChatMessages(storeKey) {
     [update],
   );
 
+  // status: "sending" -> (undefined = delivered) | "failed"
+  const settle = useCallback((key, id) => {
+    setTimeout(() => {
+      setStores((all) => {
+        const store = all[key];
+        if (!store) return all;
+        const status = onlineRef.current() ? undefined : "failed";
+        return {
+          ...all,
+          [key]: {
+            ...store,
+            messages: store.messages.map((m) =>
+              m.id === id && m.status === "sending" ? { ...m, status } : m,
+            ),
+          },
+        };
+      });
+    }, SEND_DELAY_MS);
+  }, []);
+
   // Later: send over WebSocket here instead of only updating local state
   const sendMessage = useCallback(
-    ({ text, replyToId, attachment, sticker }) => {
-      update((store) => ({
-        messages: [
-          ...store.messages,
-          {
-            id: newId(),
-            authorId: currentUser.id,
-            text,
-            createdAt: Date.now(),
-            replyToId: replyToId ?? null,
-            attachment: attachment ?? null,
-            sticker: sticker ?? null, // when a server exists, send only sticker.id
-            reactions: [],
+    ({ text, replyToId, attachment, sticker }, key = storeKey) => {
+      const id = newId();
+      setStores((all) => {
+        const store = all[key] ?? seedFor(key);
+        return {
+          ...all,
+          [key]: {
+            messages: [
+              ...store.messages,
+              {
+                id,
+                authorId: currentUser.id,
+                text,
+                createdAt: Date.now(),
+                replyToId: replyToId ?? null,
+                attachment: attachment ?? null,
+                sticker: sticker ?? null, // when a server exists, send only sticker.id
+                reactions: [],
+                status: "sending",
+              },
+            ],
+            firstUnreadId: null,
           },
-        ],
-        firstUnreadId: null,
-      }));
+        };
+      });
+      settle(key, id);
     },
-    [update],
+    [settle, storeKey],
   );
+
+  const retryMessage = useCallback(
+    (id) => {
+      setMessages((list) => list.map((m) => (m.id === id ? { ...m, status: "sending" } : m)));
+      settle(storeKey, id);
+    },
+    [setMessages, settle, storeKey],
+  );
+
+  // A message from somebody else, possibly in a channel that is not on screen
+  const receive = useCallback((key, message) => {
+    setStores((all) => {
+      const store = all[key] ?? seedFor(key);
+      return { ...all, [key]: { ...store, messages: [...store.messages, message] } };
+    });
+  }, []);
 
   const editMessage = useCallback(
     (id, text) => {
@@ -103,6 +152,8 @@ export function useChatMessages(storeKey) {
     messages,
     firstUnreadId,
     sendMessage,
+    retryMessage,
+    receive,
     editMessage,
     deleteMessage,
     togglePin,

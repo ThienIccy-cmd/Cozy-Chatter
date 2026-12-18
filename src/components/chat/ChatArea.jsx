@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bell, Hash, MessageSquareText, Pin, Search, Users } from "lucide-react";
-import { useChatMessages } from "../../hooks/useChatMessages";
 import MessageList from "./MessageList";
 import Composer from "./Composer";
 import "./ChatArea.css";
@@ -50,17 +49,19 @@ function ChatHeader({ channel, membersOpen, onToggleMembers }) {
   );
 }
 
-export default function ChatArea({ serverId, channel, membersOpen, onToggleMembers }) {
-  const storeKey = `${serverId}/${channel.id}`;
+// `chat` is the useChatMessages() result for this channel; it lives in the workspace so
+// messages can also arrive in channels that are not on screen.
+export default function ChatArea({ storeKey, chat, channel, loading, membersOpen, onToggleMembers }) {
   const {
     messages,
     firstUnreadId,
     sendMessage,
+    retryMessage,
     editMessage,
     deleteMessage,
     togglePin,
     toggleReaction,
-  } = useChatMessages(storeKey);
+  } = chat;
 
   // null | { type: "reply" | "edit", message }
   const [mode, setMode] = useState(null);
@@ -102,8 +103,10 @@ export default function ChatArea({ serverId, channel, membersOpen, onToggleMembe
       },
       onReact: toggleReaction,
       onPin: togglePin,
+      onRetry: retryMessage,
+      onDiscard: deleteMessage,
     }),
-    [deleteMessage, toggleReaction, togglePin],
+    [deleteMessage, toggleReaction, togglePin, retryMessage],
   );
 
   return (
@@ -114,7 +117,7 @@ export default function ChatArea({ serverId, channel, membersOpen, onToggleMembe
         onToggleMembers={onToggleMembers}
       />
 
-      <MessageList key={`list-${storeKey}`} channelName={channel.name} messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
+      <MessageList key={`list-${storeKey}`} loading={loading} channelName={channel.name} messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
 
       <Composer
         key={`composer-${storeKey}`}

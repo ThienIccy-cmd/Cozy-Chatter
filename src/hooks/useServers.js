@@ -12,7 +12,7 @@ const seedChannels = {
     { id: "announcements", name: "announcements", kind: "text", private: false, topic: "Thông báo chính thức của team" },
     { id: "ideas", name: "ideas", kind: "text", private: false, topic: "Ý tưởng mới, cứ ném vào đây" },
     { id: "private-lab", name: "private-lab", kind: "text", private: true, topic: "Khu thử nghiệm của nhóm thiết kế" },
-    { id: "studio-live", name: "Studio Live", kind: "voice", private: false, participants: ["minh", "linh"] },
+    { id: "studio-live", name: "Studio Live", kind: "voice", private: false, participants: ["minh", "thanh", "lan"] },
     { id: "quiet-room", name: "Quiet Room", kind: "voice", private: false, participants: [] },
   ],
 };

@@ -12,10 +12,10 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border: 1.5px solid var(--border-strong);
+  border: 1px solid var(--avatar-border);
   border-radius: 50%;
-  background: var(--fill);
-  color: var(--text);
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
   font-family: var(--font);
   font-size: calc(var(--size) * 0.38);
   font-weight: 600;
@@ -40,7 +40,7 @@
   bottom: 0;
   width: var(--dot);
   height: var(--dot);
-  border: 2px solid rgba(14, 16, 22, 0.92);
+  border: 2px solid var(--avatar-gap);
   border-radius: 50%;
   background: #6b7280;
 }

@@ -1,0 +1,64 @@
+.sk {
+  display: block;
+  flex: none;
+  background: var(--skeleton);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk[data-strong] {
+  background: var(--skeleton-strong);
+}
+
+.sk--bar {
+  height: 12px;
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.sk--circle {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+}
+
+@keyframes sk-pulse {
+  50% { opacity: 0.55; }
+}
+
+.sk-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px;
+}
+
+.sk-message {
+  display: flex;
+  gap: 12px;
+}
+
+.sk-message__lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.sk-members {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 8px;
+}
+
+.sk-member {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; }
+}

@@ -1,0 +1,67 @@
+.user-control-panel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 224px;
+  height: 56px;
+  margin: 0 8px;
+  padding: 0 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--well);
+}
+
+.user-control-panel__info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.user-control-panel__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-control-panel__name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font: 600 12px/18px var(--font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-control-panel__status {
+  color: var(--text-label);
+  font: 400 10px/15px var(--font);
+}
+
+.user-control-panel__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.user-control-panel__actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.user-control-panel__actions button:hover {
+  background: var(--fill);
+  color: var(--text-strong);
+}
+
+.user-control-panel__actions button[aria-pressed="true"] {
+  color: #f87171;
+}

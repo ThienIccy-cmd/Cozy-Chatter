@@ -41,7 +41,7 @@
   border: 1px solid transparent;
   border-radius: 9px;
   outline: none;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
   color: var(--text);
   font: 400 12px/18px var(--font);
   text-shadow: none;
@@ -54,7 +54,7 @@
 
 .dm-search input:focus {
   border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--tint-3);
 }
 
 /* ---------- List ---------- */
@@ -97,14 +97,14 @@
 
 .dm-friends:hover,
 .dm-row:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--tint-2);
   color: var(--text-strong);
 }
 
 .dm-friends[data-active],
 .dm-row[data-active] {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--text-strong);
+  background: var(--selected-bg);
+  color: var(--selected-text);
 }
 
 .dm-sidebar__heading {
@@ -187,7 +187,7 @@
   width: 4px;
   height: 8px;
   border-radius: 0 999px 999px 0;
-  background: #fff;
+  background: var(--selected-text);
   transform: translateY(-50%);
 }
 
@@ -202,8 +202,10 @@
 .dm-group-avatar__item {
   position: absolute;
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--glass-surface);
 }
 
 .dm-group-avatar__item--top {
@@ -222,69 +224,3 @@
   font: 400 12px/18px var(--font);
 }
 
-/* ---------- User footer ---------- */
-.dm-user {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  height: 56px;
-  padding: 0 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.dm-user__info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.dm-user__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.dm-user__name {
-  overflow: hidden;
-  color: var(--text-strong);
-  font: 600 12px/18px var(--font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dm-user__status {
-  color: var(--text-label);
-  font: 400 10px/15px var(--font);
-}
-
-.dm-user__actions {
-  display: flex;
-  flex: none;
-  gap: 2px;
-}
-
-.dm-user__actions button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: background var(--ease), color var(--ease);
-}
-
-.dm-user__actions button:hover {
-  background: var(--fill);
-  color: var(--text-strong);
-}
-
-.dm-user__actions button[aria-pressed="true"] {
-  color: #f87171;
-}

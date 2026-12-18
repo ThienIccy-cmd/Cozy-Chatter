@@ -8,7 +8,7 @@
   padding: 12px 0;
   border-right: 1px solid var(--border-soft);
   border-radius: var(--radius-panel) 0 0 var(--radius-panel);
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--tint-1);
 }
 
 .server-rail__item {
@@ -96,10 +96,11 @@
 }
 
 .server[data-state="active"] .server__button {
-  border-color: var(--border-strong);
+  border-color: transparent;
   border-radius: 16px;
-  background: var(--fill-active);
-  box-shadow: var(--shadow-glass);
+  background: var(--selected-bg);
+  box-shadow: none;
+  color: var(--selected-text);
 }
 
 .server__indicator {
@@ -110,7 +111,7 @@
   height: 0;
   transform: translateY(-50%);
   border-radius: 0 999px 999px 0;
-  background: var(--text);
+  background: var(--selected-text);
   transition: height var(--ease);
 }
 
@@ -132,7 +133,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  border: 2px solid rgba(18, 20, 26, 0.95);
+  border: 2px solid var(--glass-surface);
   border-radius: 999px;
   background: var(--danger);
   color: #fff;
@@ -174,7 +175,7 @@
   border-bottom: 1px solid var(--border-strong);
   border-left: 1px solid var(--border-strong);
   border-radius: 2px;
-  background: rgba(22, 26, 40, 0.9);
+  background: var(--glass-popup);
 }
 
 .server:hover .server__tooltip,
@@ -194,9 +195,9 @@
   justify-content: center;
   width: 15px;
   height: 15px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--line-2);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--tint-3);
 }
 
 .folder__dot::after {
@@ -204,7 +205,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--text-muted);
   opacity: var(--opacity);
 }
 /* Uploaded server icon fills the button */

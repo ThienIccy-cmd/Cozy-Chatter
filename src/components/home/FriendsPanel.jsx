@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from "react";
 import { Check, EllipsisVertical, MessageCircle, Search, Undo2, Users, X } from "lucide-react";
 import Avatar from "../common/Avatar";
+import EmptyState from "../common/EmptyState";
 import "./FriendsPanel.css";
 
 const TABS = [
-  { id: "online", label: "Online", heading: "Trực tuyến", empty: "Chưa có ai trực tuyến." },
-  { id: "all", label: "Tất cả", heading: "Tất cả bạn bè", empty: "Bạn chưa có người bạn nào." },
-  { id: "pending", label: "Đang chờ", heading: "Đang chờ", empty: "Không có lời mời nào đang chờ." },
-  { id: "blocked", label: "Chặn", heading: "Đã chặn", empty: "Bạn chưa chặn ai." },
+  { id: "online", label: "Online", heading: "Trực tuyến", empty: ["Chưa có ai trực tuyến", "Bạn bè đang ngoại tuyến sẽ không hiện ở đây."] },
+  { id: "all", label: "Tất cả", heading: "Tất cả bạn bè", empty: ["Chưa có bạn bè nào", "Hãy kết nối để bắt đầu trò chuyện."], action: true },
+  { id: "pending", label: "Đang chờ", heading: "Đang chờ", empty: ["Không có lời mời nào", "Lời mời kết bạn sẽ xuất hiện ở đây."] },
+  { id: "blocked", label: "Chặn", heading: "Đã chặn", empty: ["Bạn chưa chặn ai", "Những người bạn chặn sẽ hiện ở đây."] },
 ];
 
 function IconButton({ label, onClick, children }) {
@@ -177,7 +178,13 @@ export default function FriendsPanel({
               ))}
             </ul>
           ) : (
-            <p className="friends__empty">{query ? "Không tìm thấy kết quả." : current.empty}</p>
+            <EmptyState
+              icon={Users}
+              title={query ? "Không tìm thấy kết quả" : current.empty[0]}
+              description={query ? "Thử một từ khóa khác." : current.empty[1]}
+              actionLabel={!query && current.action ? "Thêm bạn ngay" : undefined}
+              onAction={focusAdd}
+            />
           )}
         </div>
 

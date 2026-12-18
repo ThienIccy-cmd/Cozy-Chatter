@@ -23,7 +23,6 @@ function load() {
   return null;
 }
 
-// Frontend-only session: there is no server to check credentials against yet.
 export function useAuth() {
   const [user, setUser] = useState(load);
 
@@ -33,7 +32,6 @@ export function useAuth() {
     try {
       localStorage.setItem(KEY, JSON.stringify(profile));
     } catch {
-      /* ignore */
     }
   }, []);
 
@@ -42,7 +40,6 @@ export function useAuth() {
     try {
       localStorage.removeItem(KEY);
     } catch {
-      /* ignore */
     }
   }, []);
 

@@ -23,7 +23,7 @@
   margin: 12px 12px 4px;
   padding: 4px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--tint-1);
 }
 
 .expression-picker__tab {
@@ -44,9 +44,10 @@
 }
 
 .expression-picker__tab[aria-selected="true"] {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  border-color: var(--line-1);
+  background: var(--seg-active);
+  box-shadow: var(--seg-shadow);
+  color: var(--text-strong);
 }
 
 .expression-picker__tab:disabled {

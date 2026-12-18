@@ -1,11 +1,8 @@
 /* Shared glass surface for modals, menus, toasts (Figma: blur 30, radius 22 / 9) */
 .glass-card {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background-color: rgba(30, 31, 37, 0.72);
-  background-image: var(--glass);
-  backdrop-filter: blur(30px) saturate(130%);
-  -webkit-backdrop-filter: blur(30px) saturate(130%);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), var(--specular);
+  border: 1px solid var(--line-2);
+  background-color: var(--surface-overlay);
+  box-shadow: var(--shadow-popup);
 }
 
 /* ---------- Toasts ---------- */
@@ -39,7 +36,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--tint-3);
   color: var(--text);
 }
 
@@ -105,7 +102,7 @@
 .menu__item:hover,
 .menu__item:focus-visible {
   outline: 0;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--tint-3);
 }
 
 .menu__item[data-danger] {
@@ -126,7 +123,7 @@
 .menu__divider {
   height: 1px;
   margin: 4px 0;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tint-2);
 }
 
 /* ---------- Tooltip ---------- */
@@ -143,7 +140,7 @@
 
 .tooltip__bubble {
   padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line-1);
   border-radius: 9px;
   background: rgba(13, 14, 17, 0.88);
   color: var(--text);
@@ -193,9 +190,9 @@
   min-height: 0;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--line-1);
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--well);
 }
 
 .lightbox__stage img {
@@ -246,14 +243,14 @@
   padding: 0;
   border: 0;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint-2);
   color: var(--text-dim);
   cursor: pointer;
   transition: background var(--ease), color var(--ease);
 }
 
 .lightbox__button:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--tint-4);
   color: var(--text);
 }
 
