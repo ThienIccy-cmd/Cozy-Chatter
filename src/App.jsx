@@ -158,7 +158,9 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
 
       if (live.current.viewingKey === key) return; // already on screen, nothing to flag
 
-      const mention = text.includes(`@${currentUser.name}`);
+      const mention =
+        text.includes(`@${currentUser.name}`) ||
+        text.toLocaleLowerCase("vi").includes(`@${currentUser.role}`.toLocaleLowerCase("vi"));
       setUnread((all) => ({
         ...all,
         [key]: { count: (all[key]?.count ?? 0) + 1, mentions: (all[key]?.mentions ?? 0) + (mention ? 1 : 0) },
