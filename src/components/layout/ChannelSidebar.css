@@ -253,3 +253,81 @@
   text-align: center;
   text-shadow: none;
 }
+
+/* Gear button that appears on a channel row */
+.channel-row {
+  position: relative;
+}
+
+.channel-row__gear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--tint-2);
+  color: var(--text-dim);
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: opacity var(--ease), background var(--ease), color var(--ease);
+}
+
+.channel-row:hover .channel-row__gear,
+.channel-row__gear:focus-visible {
+  opacity: 1;
+}
+
+.channel-row__gear:hover {
+  background: var(--tint-4);
+  color: var(--text-strong);
+}
+
+.channel-row:hover .channel-sidebar__mentions {
+  visibility: hidden;
+}
+
+/* ---------- Foldable categories ---------- */
+.channel-sidebar__toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-shadow: none;
+  cursor: pointer;
+  transition: color var(--ease);
+}
+
+.channel-sidebar__toggle:hover {
+  color: var(--text-strong);
+}
+
+.channel-sidebar__fold {
+  flex: none;
+  transition: transform var(--ease);
+}
+
+.channel-sidebar__toggle[aria-expanded="false"] .channel-sidebar__fold {
+  transform: rotate(-90deg);
+}
+
+.channel-sidebar__hidden {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--tint-3);
+  color: var(--text-dim);
+  font: 500 10px/16px var(--font);
+  letter-spacing: 0;
+}

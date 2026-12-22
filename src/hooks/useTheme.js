@@ -1,31 +1,8 @@
-import { useEffect, useState } from "react";
+import { usePreferences } from "./usePreferences";
 
-const KEY = "app-theme";
-const DEFAULT = "light";
-
-function load() {
-  try {
-    const value = localStorage.getItem(KEY);
-    if (value === "light" || value === "dark") return value;
-  } catch {
-    /* storage unavailable */
-  }
-  return DEFAULT;
-}
-
+// Kept for the title bar: [theme, toggle]. The state itself lives in usePreferences.
 export default function useTheme() {
-  const [theme, setTheme] = useState(load);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(KEY, theme);
-    } catch {
-      /* ignore */
-    }
-  }, [theme]);
-
-  const toggle = () => setTheme((current) => (current === "dark" ? "light" : "dark"));
-
-  return [theme, toggle];
+  const [prefs, setPrefs] = usePreferences();
+  const toggle = () => setPrefs({ theme: prefs.theme === "dark" ? "light" : "dark" });
+  return [prefs.theme, toggle];
 }

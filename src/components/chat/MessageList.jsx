@@ -37,7 +37,7 @@ function buildRows(messages, firstUnreadId) {
   return rows;
 }
 
-export default function MessageList({ messages, firstUnreadId, actions, channelName, loading }) {
+export default function MessageList({ messages, firstUnreadId, actions, channelName, loading, flashId }) {
   const scrollerRef = useRef(null);
   const atBottomRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
@@ -118,6 +118,7 @@ export default function MessageList({ messages, firstUnreadId, actions, channelN
               key={row.key}
               message={row.message}
               grouped={row.grouped}
+              flash={row.message.id === flashId}
               replyTarget={row.message.replyToId ? byId.get(row.message.replyToId) : undefined}
               {...actions}
             />

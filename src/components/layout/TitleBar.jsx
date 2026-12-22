@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { ChevronLeft, ChevronRight, Moon, Search, Sun } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, Moon, Search, Sun } from "lucide-react";
 import useTheme from "../../hooks/useTheme";
 import WindowControls from "./WindowControls";
 import "./TitleBar.css";
 
-export default function TitleBar({ onOpenSwitcher }) {
+export default function TitleBar({ onOpenSwitcher, onToggleMenu, menuOpen }) {
   const [theme, toggleTheme] = useTheme();
   const isDark = theme === "dark";
 
@@ -24,6 +24,11 @@ export default function TitleBar({ onOpenSwitcher }) {
     <header className="title-bar" data-tauri-drag-region>
       <div className="title-bar__left" data-tauri-drag-region>
         <div className="title-bar__nav">
+          {onToggleMenu && (
+            <button className="round-button" type="button" aria-label="Mở menu" aria-expanded={menuOpen} onClick={onToggleMenu}>
+              <Menu size={16} />
+            </button>
+          )}
           <button className="round-button" aria-label="Quay lại" disabled>
             <ChevronLeft size={18} strokeWidth={1.8} />
           </button>

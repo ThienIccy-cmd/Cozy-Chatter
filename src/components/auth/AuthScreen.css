@@ -186,13 +186,11 @@
   from {
     opacity: 0;
     transform: translate3d(0, 0.35em, 0) rotate(-2deg);
-    filter: blur(6px);
   }
 
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) rotate(0deg);
-    filter: blur(0px);
   }
 }
 

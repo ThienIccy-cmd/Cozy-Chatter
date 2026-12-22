@@ -1,16 +1,23 @@
 import { useRef, useState } from "react";
 import { ChevronDown, Hash, Lock, LogOut, PhoneOff, Plus, Settings, Signal, UserPlus, Volume2 } from "lucide-react";
 import { findVoicePerson } from "../../data/voice";
+import { useCollapsedCategories } from "../../hooks/useCollapsedCategories";
 import { useDismiss } from "../../hooks/useDismiss";
 import Avatar from "../common/Avatar";
 import Tooltip from "../common/Tooltip";
-import UserControlPanel from "../common/UserControlPanel";
+import UserPanel from "../common/UserPanel";
 import "./ChannelSidebar.css";
 
-function SectionHead({ title, addLabel, onAdd }) {
+function SectionHead({ title, addLabel, onAdd, collapsed, hidden, onToggle }) {
   return (
     <div className="channel-sidebar__section-head">
-      <h2 className="channel-sidebar__heading">{title}</h2>
+      <h2 className="channel-sidebar__heading">
+        <button className="channel-sidebar__toggle" type="button" aria-expanded={!collapsed} onClick={onToggle}>
+          <ChevronDown className="channel-sidebar__fold" size={12} strokeWidth={2.2} aria-hidden="true" />
+          {title}
+          {collapsed && hidden > 0 && <span className="channel-sidebar__hidden" aria-label={`${hidden} kênh đang ẩn`}>{hidden}</span>}
+        </button>
+      </h2>
       <button className="channel-sidebar__add" type="button" aria-label={addLabel} onClick={onAdd}>
         <Plus size={15} strokeWidth={1.8} />
       </button>
@@ -33,18 +40,28 @@ export default function ChannelSidebar({
   voiceSelfId,
   onJoinVoice,
   onLeaveVoice,
+  user,
   muted,
   deafened,
   onToggleMute,
   onToggleDeafen,
-  onSettings,
+  onOpenUserSettings,
+  onChannelSettings,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
   useDismiss(menuRef, menuOpen, () => setMenuOpen(false));
 
-  const textChannels = channels.filter((channel) => channel.kind === "text");
-  const voiceChannels = channels.filter((channel) => channel.kind === "voice");
+  const [collapsed, toggleCategory] = useCollapsedCategories(server.id);
+  const allText = channels.filter((channel) => channel.kind === "text");
+  const allVoice = channels.filter((channel) => channel.kind === "voice");
+
+  // A folded category still shows what you would not want to lose sight of:
+  // the channel you are in and channels that mention you; for voice, the room you are connected to.
+  const textChannels = collapsed.text
+    ? allText.filter((channel) => channel.id === activeChannelId || unread[channel.id]?.mentions > 0)
+    : allText;
+  const voiceChannels = collapsed.voice ? allVoice.filter((channel) => channel.id === voice?.channelId) : allVoice;
 
   // People shown under a voice channel: the usual crowd, plus you once you have joined
   const listFor = (channel) =>
@@ -89,10 +106,10 @@ export default function ChannelSidebar({
 
       <div className="channel-sidebar__scroll">
         <nav className="channel-sidebar__channels" aria-label="Kênh văn bản">
-          <SectionHead title="Kênh văn bản" addLabel="Tạo kênh văn bản" onAdd={() => onCreateChannel("text")} />
+          <SectionHead title="Kênh văn bản" addLabel="Tạo kênh văn bản" onAdd={() => onCreateChannel("text")} collapsed={collapsed.text} hidden={allText.length - textChannels.length} onToggle={() => toggleCategory("text")} />
           {textChannels.map((channel) => (
+            <div className="channel-row" key={channel.id}>
             <button
-              key={channel.id}
               className="channel-sidebar__channel"
               type="button"
               aria-current={channel.id === activeChannelId ? "page" : undefined}
@@ -111,13 +128,18 @@ export default function ChannelSidebar({
                 </span>
               )}
             </button>
+            <button className="channel-row__gear" type="button" aria-label={`Cài đặt channel ${channel.name}`} onClick={() => onChannelSettings(channel)}>
+              <Settings size={14} strokeWidth={1.7} />
+            </button>
+            </div>
           ))}
         </nav>
 
         <nav className="channel-sidebar__channels" aria-label="Kênh thoại">
-          <SectionHead title="Kênh thoại" addLabel="Tạo kênh thoại" onAdd={() => onCreateChannel("voice")} />
+          <SectionHead title="Kênh thoại" addLabel="Tạo kênh thoại" onAdd={() => onCreateChannel("voice")} collapsed={collapsed.voice} hidden={allVoice.length - voiceChannels.length} onToggle={() => toggleCategory("voice")} />
           {voiceChannels.map((channel) => (
             <div key={channel.id}>
+              <div className="channel-row">
               <button
                 className="channel-sidebar__channel"
                 type="button"
@@ -127,6 +149,10 @@ export default function ChannelSidebar({
                 <Volume2 size={17} strokeWidth={1.7} aria-hidden="true" />
                 <span>{channel.name}</span>
               </button>
+              <button className="channel-row__gear" type="button" aria-label={`Cài đặt channel ${channel.name}`} onClick={() => onChannelSettings(channel)}>
+                <Settings size={14} strokeWidth={1.7} />
+              </button>
+              </div>
 
               {listFor(channel).length > 0 && (
                 <ul className="channel-sidebar__people">
@@ -160,12 +186,13 @@ export default function ChannelSidebar({
         </div>
       )}
 
-      <UserControlPanel
+      <UserPanel
+        user={user}
         muted={muted}
         deafened={deafened}
         onToggleMute={onToggleMute}
         onToggleDeafen={onToggleDeafen}
-        onSettings={onSettings}
+        onOpenSettings={onOpenUserSettings}
       />
     </aside>
   );

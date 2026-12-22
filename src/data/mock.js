@@ -15,6 +15,7 @@ export const currentUser = {
 };
 
 export const users = {
+  system: { id: "system", name: "Cozy Chatter", initial: "C", presence: "online" },
   admin: { id: "admin", name: "Admin Nova", initial: "A", role: "admin", presence: "online" },
   minh: { id: "minh", name: "Minh", initial: "M", role: "mod", presence: "idle" },
   linh: { id: "linh", name: "Linh", initial: "L", role: "mod", presence: "dnd" },
@@ -24,7 +25,8 @@ export const users = {
   huy: { id: "huy", name: "Huy", initial: "H", role: "member", presence: "offline" },
   phuc: { id: "phuc", name: "Phúc", initial: "P", role: "member", presence: "offline" },
 };
-export const members = Object.values(users);
+// "system" only writes automatic messages (e.g. the welcome post); it is not a person in the server
+export const members = Object.values(users).filter((user) => user.id !== "system");
 export const currentChannel = {
   id: "general",
   name: "general",

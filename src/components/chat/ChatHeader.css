@@ -1,0 +1,201 @@
+/* Pins badge on the header button */
+.chat-header__button[data-count] {
+  position: relative;
+}
+
+.chat-header__button[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font: 600 9px/14px var(--font);
+  text-align: center;
+}
+
+.chat-header__button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* Search is a real input now */
+.chat-header__search {
+  cursor: text;
+}
+
+.chat-header__search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-shadow: none;
+}
+
+.chat-header__search input::placeholder {
+  color: var(--text-muted);
+}
+
+.chat-header__search:focus-within {
+  width: 200px;
+  border-color: var(--border-strong);
+  background: var(--glass-surface);
+}
+
+.chat-header__search {
+  transition: width var(--ease), background var(--ease), border-color var(--ease);
+}
+
+/* ---------- Lists inside the popovers ---------- */
+.hlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hitem,
+.shit {
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.hitem:hover,
+.shit[aria-selected="true"] {
+  background: var(--tint-2);
+}
+
+.shit {
+  cursor: pointer;
+}
+
+.hitem__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.hitem__meta strong {
+  color: var(--text-strong);
+  font: 600 12px/18px var(--font);
+}
+
+.hitem__meta time {
+  color: var(--text-muted);
+  font: 400 11px/16px var(--font);
+}
+
+.hitem__text {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font: 400 12px/18px var(--font);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.hitem__text mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: rgba(250, 204, 21, 0.4);
+  color: inherit;
+}
+
+.hitem__actions {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.hitem__actions button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tint-2);
+  color: var(--text-strong);
+  font: 500 11px/16px var(--font);
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--ease);
+}
+
+.hitem__actions button:hover {
+  background: var(--tint-4);
+}
+
+/* Notification level */
+.hopt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-dim);
+  text-align: left;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--ease);
+}
+
+.hopt:hover {
+  background: var(--tint-2);
+}
+
+.hopt span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hopt b {
+  color: var(--text-strong);
+  font: 500 13px/20px var(--font);
+}
+
+.hopt small {
+  color: var(--text-muted);
+  font: 400 11px/16px var(--font);
+}
+
+.hopt__dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1px solid var(--line-3);
+  border-radius: 50%;
+}
+
+.hopt[aria-checked="true"] .hopt__dot {
+  border: 5px solid var(--selected-text);
+}
+
+/* The message you jumped to flashes once */
+.message[data-flash] {
+  animation: message-flash 1.8s ease;
+}
+
+@keyframes message-flash {
+  0%, 60% { background: var(--selected-bg); }
+  100% { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message[data-flash] { animation: none; background: var(--selected-bg); }
+}

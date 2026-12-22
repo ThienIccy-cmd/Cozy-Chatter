@@ -15,29 +15,49 @@ import AuthScreen from "./components/auth/AuthScreen";
 import VoiceRoom from "./components/voice/VoiceRoom";
 import ShareScreenModal from "./components/voice/ShareScreenModal";
 import ConfirmDialog from "./components/common/ConfirmDialog";
-import CreateServerModal from "./components/modals/CreateServerModal";
+import CreateServerWizard from "./components/modals/server-wizard/CreateServerWizard";
+import JoinServerModal from "./components/modals/server-wizard/JoinServerModal";
 import CreateChannelModal from "./components/modals/CreateChannelModal";
 import InviteModal from "./components/modals/InviteModal";
 import QuickSwitcher from "./components/modals/QuickSwitcher";
-import { currentUser } from "./data/mock";
+import UserSettings from "./components/settings/UserSettings";
+import ServerSettings from "./components/settings/ServerSettings";
+import ChannelSettings from "./components/settings/ChannelSettings";
+import { currentUser, members, users } from "./data/mock";
 import { useAppBadge } from "./hooks/useAppBadge";
 import { useAuth } from "./hooks/useAuth";
 import { useChatMessages } from "./hooks/useChatMessages";
 import { useConnection } from "./hooks/useConnection";
 import { useFirstLoad } from "./hooks/useFirstLoad";
 import { useIncomingDemo } from "./hooks/useIncomingDemo";
+import { useMediaQuery } from "./hooks/useMediaQuery";
+import { usePreferences } from "./hooks/usePreferences";
 import { useHome } from "./hooks/useHome";
 import { useServers } from "./hooks/useServers";
 import { useVoice } from "./hooks/useVoice";
+import { playNotificationSound } from "./utils/sound";
+
+const NOTIFY_KEY = "cozy-channel-notify";
+const loadNotifyMap = () => {
+  try {
+    return JSON.parse(localStorage.getItem(NOTIFY_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+};
 
 const omit = (object, key) => {
   const { [key]: _removed, ...rest } = object;
   return rest;
 };
 
-function Workspace({ onSignOut }) {
+function Workspace({ user, onSignOut, onUpdateProfile }) {
   const { toast } = useOverlay();
   const [membersOpen, setMembersOpen] = useState(true);
+  // Narrow windows: the member list (< 1024px) and the whole sidebar (< 768px) become drawers
+  const compact = useMediaQuery("(max-width: 1023px)");
+  const narrow = useMediaQuery("(max-width: 767px)");
+  const [drawer, setDrawer] = useState(null); // "sidebar" | "members" | null
   // null = no server selected until the player clicks one; "home" = DMs + friends
   const [activeServerId, setActiveServerId] = useState(null);
   const [activeChannels, setActiveChannels] = useState({}); // serverId -> channelId
@@ -47,7 +67,23 @@ function Workspace({ onSignOut }) {
   const home = useHome();
   const voice = useVoice();
   const [voiceOpen, setVoiceOpen] = useState(false); // show the call instead of the text chat
-  const { servers, channels, addServer, leaveServer, createChannel } = useServers();
+  const {
+    servers,
+    channels,
+    roles,
+    bans,
+    addServer,
+    leaveServer,
+    createChannel,
+    updateServer,
+    updateChannel,
+    deleteChannel,
+    saveRoles,
+    unban,
+  } = useServers();
+  const [prefs] = usePreferences();
+  // You, as the settings screens and sidebars show you: the mock profile plus what the account knows
+  const me = { ...currentUser, email: user.email, bio: user.bio ?? currentUser.bio, avatarUrl: user.avatarUrl ?? null };
 
   const realServers = servers.filter((server) => server.id !== "home");
   const currentServer = realServers.find((server) => server.id === activeServerId) ?? realServers[0] ?? null;
@@ -73,13 +109,29 @@ function Workspace({ onSignOut }) {
   const loadingMessages = useFirstLoad(storeKey, 500);
 
   const [unread, setUnread] = useState({}); // storeKey -> { count, mentions }
-  const [mutedChannels, setMutedChannels] = useState(() => new Set());
+  // Per channel: "all" | "mentions" | "none". Falls back to the server's default, then to "all".
+  const [notifyMap, setNotifyMap] = useState(loadNotifyMap);
+  const notifyFor = useCallback(
+    (key, serverId) => notifyMap[key] ?? servers.find((server) => server.id === serverId)?.defaultNotifications ?? "all",
+    [notifyMap, servers],
+  );
+  const setNotify = useCallback((key, level) => {
+    setNotifyMap((current) => {
+      const next = { ...current, [key]: level };
+      try {
+        localStorage.setItem(NOTIFY_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
   const [notices, setNotices] = useState([]);
 
   // The channel the person is actually looking at right now
   const viewingKey = inHome || showVoice ? null : storeKey;
   const live = useRef({});
-  live.current = { viewingKey, mutedChannels, channels };
+  live.current = { viewingKey, notifyFor, channels, prefs };
 
   useEffect(() => {
     if (viewingKey) setUnread((all) => (all[viewingKey] ? omit(all, viewingKey) : all));
@@ -112,11 +164,25 @@ function Workspace({ onSignOut }) {
         [key]: { count: (all[key]?.count ?? 0) + 1, mentions: (all[key]?.mentions ?? 0) + (mention ? 1 : 0) },
       }));
 
-      if (!live.current.mutedChannels.has(key)) {
+      // Unread is counted above either way; the level only decides whether to nudge you
+      const { notifyFor: levelFor, prefs: current } = live.current;
+      const level = levelFor(key, serverId);
+      if (level === "none" || (level === "mentions" && !mention)) return;
+
+      if (current.notifyDesktop) {
         setNotices((list) =>
           [{ id: `n-${Date.now()}`, storeKey: key, serverId, channelId, channelName: channel.name, authorId, text }, ...list].slice(0, 3),
         );
+        // When the window is hidden the in-app card cannot be seen, so also use the system one
+        if (typeof Notification !== "undefined" && Notification.permission === "granted" && !document.hasFocus()) {
+          try {
+            new Notification(`${users[authorId]?.name ?? "Tin nhắn mới"} · #${channel.name}`, { body: text });
+          } catch {
+            /* some webviews do not support system notifications */
+          }
+        }
       }
+      if (current.notifySound) playNotificationSound();
     },
     [chat.receive], // eslint-disable-line react-hooks/exhaustive-deps
   );
@@ -135,7 +201,7 @@ function Workspace({ onSignOut }) {
   };
 
   const muteFromNotice = (item) => {
-    setMutedChannels((set) => new Set(set).add(item.storeKey));
+    setNotify(item.storeKey, "none");
     dismissNotice(item.id);
     toast(`Đã tắt thông báo #${item.channelName}`, { tone: "info" });
   };
@@ -159,6 +225,17 @@ function Workspace({ onSignOut }) {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [connection.toggleSimulated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Role colours chosen in Settings > Vai trò và quyền colour names in chat and in the member list
+  const serverRoles = currentServer ? roles[currentServer.id] : null;
+  useEffect(() => {
+    const root = document.documentElement;
+    for (const id of ["admin", "mod"]) {
+      const color = serverRoles?.find((role) => role.id === id)?.color;
+      if (color) root.style.setProperty(`--role-${id}`, color);
+      else root.style.removeProperty(`--role-${id}`);
+    }
+  }, [serverRoles]);
 
   // ----- badges: rail, sidebar and the app icon -----
   const dmUnread = home.conversations.filter((conversation) => conversation.unread).length;
@@ -196,7 +273,48 @@ function Workspace({ onSignOut }) {
   const totalUnread = Object.values(channelTotals).reduce((n, v) => n + v.count, 0) + dmUnread;
   useAppBadge({ mentions: totalMentions, unread: totalUnread });
 
+  // Drawers close themselves when they stop being needed or when you pick something
+  useEffect(() => {
+    setDrawer((current) => {
+      if (current === "sidebar" && !narrow) return null;
+      if (current === "members" && !compact) return null;
+      return current;
+    });
+  }, [narrow, compact]);
+
+  useEffect(() => {
+    setDrawer((current) => (current === "sidebar" ? null : current));
+  }, [activeServerId, activeChannel?.id, home.activeDmId]);
+
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const handleKey = (event) => event.key === "Escape" && setDrawer(null);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [drawer]);
+
+  const membersVisible = compact ? drawer === "members" : membersOpen;
+  const toggleMembers = () =>
+    compact ? setDrawer((current) => (current === "members" ? null : "members")) : setMembersOpen((open) => !open);
+
   const closeModal = useCallback(() => setModal(null), []);
+
+  // Friends you can invite while creating a server
+  const inviteFriends = home.friends.filter((entry) => entry.relation === "friend").map((entry) => home.people[entry.userId]);
+
+  // Targets of the settings modals (looked up at render, so a deleted channel just closes its screen)
+  const settingsServer = modal?.serverId ? servers.find((server) => server.id === modal.serverId) : null;
+  const settingsChannel =
+    modal?.type === "channelSettings" ? channels[modal.serverId]?.find((item) => item.id === modal.channelId) : null;
+
+  const removeChannel = (serverId, channel) => {
+    if (voice.session?.channelId === channel.id) {
+      voice.leave();
+      setVoiceOpen(false);
+    }
+    deleteChannel(serverId, channel.id);
+    toast(`Đã xóa channel ${channel.kind === "text" ? "#" : ""}${channel.name}`);
+  };
   const openSwitcher = useCallback(() => setModal({ type: "switcher" }), []);
 
   const goChannel = useCallback((serverId, channelId) => {
@@ -213,15 +331,37 @@ function Workspace({ onSignOut }) {
     [home.openDm], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const handleCreateServer = ({ name, templateId, iconUrl }) => {
-    const { server, firstChannel } = addServer(name, templateId, iconUrl);
+  const handleCreateServer = (config) => {
+    const { server, firstChannel } = addServer(config);
     setModal(null);
     goChannel(server.id, firstChannel.id);
-    toast(`Đã tạo máy chủ “${name}”`);
+
+    if (config.welcome) {
+      const about = config.description ? `\n${config.description}` : "";
+      chat.receive(`${server.id}/${firstChannel.id}`, {
+        id: `welcome-${server.id}`,
+        authorId: "system",
+        text: `👋 Chào mừng đến với **${config.name}**!${about}\nĐây là điểm khởi đầu của server. Bấm tên server ở góc trên bên trái và chọn “Mời mọi người” để rủ bạn bè vào.`,
+        createdAt: Date.now(),
+        replyToId: null,
+        attachment: null,
+        sticker: null,
+        reactions: [],
+      });
+    }
+
+    toast(`Đã tạo máy chủ “${config.name}”`);
+    if (config.invited.length > 0) toast(`Đã gửi lời mời cho ${config.invited.length} người`);
   };
 
-  const handleJoinServer = (code) => {
-    const { server, firstChannel } = addServer(`Server ${code}`, "community");
+  const handleJoinServer = (preview) => {
+    const { server, firstChannel } = addServer({
+      name: preview.name,
+      description: preview.description,
+      accent: preview.accent,
+      templateId: "community",
+      privacy: "public",
+    });
     setModal(null);
     goChannel(server.id, firstChannel.id);
     toast(`Đã tham gia ${server.name}`);
@@ -342,10 +482,14 @@ function Workspace({ onSignOut }) {
 
   return (
     <div className="app">
-      <TitleBar onOpenSwitcher={openSwitcher} />
+      <TitleBar
+        onOpenSwitcher={openSwitcher}
+        onToggleMenu={narrow ? () => setDrawer((current) => (current === "sidebar" ? null : "sidebar")) : undefined}
+        menuOpen={drawer === "sidebar"}
+      />
       <ConnectionBanner state={connection.state} onRetry={connection.retry} />
       <div className="window">
-        <div className="sidebar-dock">
+        <div className="sidebar-dock" data-narrow={narrow || undefined} data-open={drawer === "sidebar" || undefined}>
           <ServerRail
             servers={railServers}
             activeId={activeServerId}
@@ -359,6 +503,7 @@ function Workspace({ onSignOut }) {
               activeDmId={home.activeDmId}
               onOpenFriends={home.openFriends}
               onOpenDm={home.openDm}
+              onOpenSettings={() => setModal({ type: "userSettings" })}
               muted={voice.selfMuted}
               deafened={voice.deafened}
               onToggleMute={toggleMute}
@@ -374,7 +519,14 @@ function Workspace({ onSignOut }) {
               onSelectChannel={(channelId) => goChannel(currentServer.id, channelId)}
               onCreateChannel={(kind) => setModal({ type: "createChannel", serverId: currentServer.id, kind })}
               onInvite={() => setModal({ type: "invite", serverId: currentServer.id })}
-              onServerSettings={() => toast("Cài đặt server sẽ sớm có mặt.", { tone: "info" })}
+              onSettings={() => setModal({ type: "serverSettings", serverId: currentServer.id })}
+              onChannelSettings={(channel) => setModal({ type: "channelSettings", serverId: currentServer.id, channelId: channel.id })}
+              user={me}
+              muted={voice.selfMuted}
+              deafened={voice.deafened}
+              onToggleMute={toggleMute}
+              onToggleDeafen={toggleDeafen}
+              onOpenUserSettings={() => setModal({ type: "userSettings" })}
               onLeave={() => setModal({ type: "leave", serverId: currentServer.id })}
               voice={voice.session}
               voiceViewing={Boolean(showVoice)}
@@ -390,6 +542,8 @@ function Workspace({ onSignOut }) {
           )}
         </div>
 
+        {narrow && drawer === "sidebar" && <div className="drawer-scrim" aria-hidden="true" onClick={() => setDrawer(null)} />}
+
         {/* Kept mounted (just hidden) so server chat state survives a trip to DMs */}
         <div className="view" hidden={inHome || showVoice}>
           {currentServer && activeChannel && (
@@ -398,12 +552,23 @@ function Workspace({ onSignOut }) {
               chat={chat}
               loading={loadingMessages}
               channel={activeChannel}
-              membersOpen={membersOpen}
-              onToggleMembers={() => setMembersOpen((open) => !open)}
+              membersOpen={membersVisible}
+              onToggleMembers={toggleMembers}
+              notify={notifyFor(storeKey, currentServer.id)}
+              onChangeNotify={(level) => setNotify(storeKey, level)}
             />
           )}
-          {membersOpen && <MemberList />}
+          {!compact && membersOpen && <MemberList />}
         </div>
+
+        {compact && drawer === "members" && !inHome && !showVoice && (
+          <>
+            <div className="drawer-scrim" aria-hidden="true" onClick={() => setDrawer(null)} />
+            <div className="drawer drawer--right">
+              <MemberList />
+            </div>
+          </>
+        )}
 
         {showVoice && (
           <VoiceRoom
@@ -456,7 +621,25 @@ function Workspace({ onSignOut }) {
       />
 
       {modal?.type === "createServer" && (
-        <CreateServerModal onClose={closeModal} onCreate={handleCreateServer} onJoin={handleJoinServer} />
+        <CreateServerWizard
+          ownerName={currentUser.name}
+          friends={inviteFriends}
+          onClose={closeModal}
+          onCreate={handleCreateServer}
+          onSwitchToJoin={() => setModal({ type: "joinServer" })}
+        />
+      )}
+      {modal?.type === "joinServer" && (
+        <JoinServerModal
+          servers={realServers}
+          onClose={closeModal}
+          onJoin={handleJoinServer}
+          onOpenExisting={(server) => {
+            setModal(null);
+            setActiveServerId(server.id);
+          }}
+          onSwitchToCreate={() => setModal({ type: "createServer" })}
+        />
       )}
       {modal?.type === "createChannel" && (
         <CreateChannelModal
@@ -479,6 +662,53 @@ function Workspace({ onSignOut }) {
           onCancel={closeModal}
         />
       )}
+      {modal?.type === "userSettings" && (
+        <UserSettings user={me} onUpdateProfile={onUpdateProfile} onSignOut={onSignOut} onClose={closeModal} />
+      )}
+      {modal?.type === "serverSettings" && settingsServer && (
+        <ServerSettings
+          server={settingsServer}
+          channels={channels[settingsServer.id] ?? []}
+          roles={roles[settingsServer.id] ?? []}
+          bans={bans[settingsServer.id] ?? []}
+          members={members}
+          onSave={({ roles: nextRoles, ...patch }) => {
+            updateServer(settingsServer.id, patch);
+            saveRoles(settingsServer.id, nextRoles);
+          }}
+          onEditChannel={(channel) => setModal({ type: "channelSettings", serverId: settingsServer.id, channelId: channel.id })}
+          onCreateChannel={(kind) => setModal({ type: "createChannel", serverId: settingsServer.id, kind })}
+          onDeleteChannel={(channel) => removeChannel(settingsServer.id, channel)}
+          onUnban={(banId) => {
+            unban(settingsServer.id, banId);
+            toast("Đã gỡ ban");
+          }}
+          onDeleteServer={() => {
+            if (voice.session?.serverId === settingsServer.id) {
+              voice.leave();
+              setVoiceOpen(false);
+            }
+            leaveServer(settingsServer.id);
+            setModal(null);
+            setActiveServerId("home");
+            toast("Đã xóa server");
+          }}
+          onClose={closeModal}
+        />
+      )}
+      {modal?.type === "channelSettings" && settingsChannel && (
+        <ChannelSettings
+          channel={settingsChannel}
+          roles={roles[modal.serverId] ?? []}
+          existingNames={(channels[modal.serverId] ?? []).map((item) => item.name)}
+          onSave={(patch) => updateChannel(modal.serverId, settingsChannel.id, patch)}
+          onDelete={() => {
+            removeChannel(modal.serverId, settingsChannel);
+            setModal(null);
+          }}
+          onClose={closeModal}
+        />
+      )}
       {modal?.type === "shareScreen" && <ShareScreenModal onClose={closeModal} onStart={handleStartShare} />}
       {modal?.type === "switcher" && <QuickSwitcher items={switcherItems} onClose={closeModal} />}
     </div>
@@ -486,8 +716,8 @@ function Workspace({ onSignOut }) {
 }
 
 function Root() {
-  const { user, signIn, signOut } = useAuth();
-  return user ? <Workspace onSignOut={signOut} /> : <AuthScreen onAuth={signIn} />;
+  const { user, signIn, signOut, updateProfile } = useAuth();
+  return user ? <Workspace user={user} onSignOut={signOut} onUpdateProfile={updateProfile} /> : <AuthScreen onAuth={signIn} />;
 }
 
 export default function App() {

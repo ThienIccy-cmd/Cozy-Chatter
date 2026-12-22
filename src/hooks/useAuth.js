@@ -8,6 +8,16 @@ const KEY = "cozy-session";
 function applyProfile(user) {
   currentUser.name = user.name;
   currentUser.initial = user.name.trim()[0]?.toUpperCase() ?? "?";
+  if (user.bio !== undefined) currentUser.bio = user.bio;
+  currentUser.avatarUrl = user.avatarUrl ?? null;
+}
+
+function persist(profile) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(profile));
+  } catch {
+    /* ignore */
+  }
 }
 
 function load() {
@@ -35,6 +45,16 @@ export function useAuth() {
     }
   }, []);
 
+  // name, email, bio, avatarUrl (data URL). No server yet, so this only updates local state.
+  const updateProfile = useCallback((patch) => {
+    setUser((current) => {
+      const next = { ...current, ...patch };
+      applyProfile(next);
+      persist(next);
+      return next;
+    });
+  }, []);
+
   const signOut = useCallback(() => {
     setUser(null);
     try {
@@ -43,5 +63,5 @@ export function useAuth() {
     }
   }, []);
 
-  return { user, signIn, signOut };
+  return { user, signIn, signOut, updateProfile };
 }
