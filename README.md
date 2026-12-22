@@ -92,21 +92,21 @@ Screenshots and recordings are intended to showcase the actual application inter
 
 <div align="center">
 
-### Workspace
+### Auth Screen
 
-<img src="docs/assets/workspace.png" width="100%" alt="Cozy Chatter workspace interface" />
+<img width="1919" height="1151" alt="image" src="https://github.com/user-attachments/assets/2bbd3eb7-ad11-435f-adbc-f479e53ba041" />
 
 ### Messaging
 
-<img src="docs/assets/messaging.png" width="100%" alt="Cozy Chatter messaging interface" />
+<img width="1919" height="1152" alt="image" src="https://github.com/user-attachments/assets/07214929-93ec-4256-8604-a3c9624bd9fc" />
 
 ### Friends & Direct Messages
 
-<img src="docs/assets/friends.png" width="100%" alt="Cozy Chatter friends interface" />
+<img width="1919" height="1148" alt="image" src="https://github.com/user-attachments/assets/59160065-1a16-4844-8127-6e7fe0df0fbc" />
 
 ### Voice Room
 
-<img src="docs/assets/voice-room.png" width="100%" alt="Cozy Chatter voice room interface" />
+<img width="1919" height="1152" alt="image" src="https://github.com/user-attachments/assets/1ca1d795-4a58-477f-afe5-8ddd579ec5a0" />
 
 </div>
 
