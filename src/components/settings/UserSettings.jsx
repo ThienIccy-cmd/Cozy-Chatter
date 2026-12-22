@@ -440,6 +440,9 @@ export default function UserSettings({ user, initialPage = "account", onUpdatePr
       dirty={dirty}
       onSave={save}
       onReset={() => setDraft(saved)}
+      profile={user}
+      onProfile={() => setPage("profile")}
+      searchable
     >
       {page === "account" && <AccountPage user={user} onUpdateProfile={onUpdateProfile} />}
       {page === "profile" && <ProfilePage user={user} draft={draft} setDraft={setDraft} />}

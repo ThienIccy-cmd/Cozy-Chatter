@@ -1,5 +1,5 @@
-import { memo, useRef, useState } from "react";
-import { Bookmark, CircleAlert, Clock, Copy, CornerDownLeft, CornerUpLeft, Pencil, Pin, SmilePlus, Trash2 } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
+import { Bookmark, CircleAlert, Clock, Copy, CornerDownLeft, CornerUpLeft, Download, ExternalLink, FileText, Pencil, Pin, Play, SmilePlus, Trash2 } from "lucide-react";
 import { currentUser, users } from "../../data/mock";
 import { formatTime } from "../../utils/time";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -10,6 +10,43 @@ import "./MessageItem.css";
 
 const UNKNOWN_USER = { name: "Ẩn danh", initial: "?" };
 const stripMarkup = (text) => text.replace(/[*`]/g, "");
+const URL_RE = /https?:\/\/[^\s]+/i;
+const VIDEO_RE = /\.(mp4|webm|ogg)(?:[?#]|$)/i;
+
+const getPreviewUrl = (text) => text?.match(URL_RE)?.[0]?.replace(/[),.!?]+$/, "");
+
+const getGitHubRepo = (url) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== "github.com") return null;
+    const [owner, repo] = parsed.pathname.split("/").filter(Boolean);
+    return owner && repo ? { owner, repo } : null;
+  } catch {
+    return null;
+  }
+};
+
+const getYouTubeId = (url) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "youtu.be") return parsed.pathname.slice(1).split("/")[0] || null;
+    if (!["youtube.com", "www.youtube.com", "m.youtube.com"].includes(parsed.hostname)) return null;
+    if (parsed.pathname === "/watch") return parsed.searchParams.get("v");
+    if (parsed.pathname.startsWith("/shorts/")) return parsed.pathname.split("/")[2] || null;
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+const getUrlLabel = (url) => {
+  try {
+    const parsed = new URL(url);
+    return { host: parsed.hostname, path: parsed.pathname === "/" ? "" : parsed.pathname };
+  } catch {
+    return { host: url, path: "" };
+  }
+};
 
 function ToolButton({ label, onClick, pressed, danger, children }) {
   return (
@@ -39,6 +76,8 @@ const MessageItem = memo(function MessageItem({
 }) {
   const { toast, showContextMenu, showLightbox } = useOverlay();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [previewMeta, setPreviewMeta] = useState(null);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
   const reactRef = useRef(null);
   useDismiss(reactRef, pickerOpen, () => setPickerOpen(false));
 
@@ -48,6 +87,54 @@ const MessageItem = memo(function MessageItem({
 
   const sending = message.status === "sending";
   const failed = message.status === "failed";
+  const previewUrl = getPreviewUrl(message.text);
+  const previewLabel = previewUrl ? getUrlLabel(previewUrl) : null;
+  const youtubeId = previewUrl ? getYouTubeId(previewUrl) : null;
+  const attachmentIsVideo = message.attachment?.type?.startsWith("video/");
+  const attachmentIsImage = !message.attachment?.type || message.attachment.type.startsWith("image/");
+
+  useEffect(() => {
+    setPreviewPlaying(false);
+    const repo = previewUrl ? getGitHubRepo(previewUrl) : null;
+    const youtubeId = previewUrl ? getYouTubeId(previewUrl) : null;
+    if (!repo && !youtubeId) {
+      setPreviewMeta(null);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setPreviewMeta(null);
+    const endpoint = repo
+      ? `https://api.github.com/repos/${repo.owner}/${repo.repo}`
+      : `https://www.youtube.com/oembed?url=${encodeURIComponent(previewUrl)}&format=json`;
+    fetch(endpoint, {
+      signal: controller.signal,
+      headers: repo ? { Accept: "application/vnd.github+json" } : undefined,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("GitHub preview unavailable");
+        return response.json();
+      })
+      .then((data) => {
+        setPreviewMeta(repo ? {
+          kind: "github",
+          title: data.full_name,
+          description: data.description,
+          image: data.owner?.avatar_url,
+          stars: data.stargazers_count,
+        } : {
+          kind: "youtube",
+          title: data.title,
+          description: data.author_name,
+          image: `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`,
+        });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPreviewMeta(null);
+      });
+
+    return () => controller.abort();
+  }, [previewUrl]);
 
   const handleContextMenu = (event) => {
     // A message that is not delivered yet only offers what makes sense for it
@@ -149,13 +236,79 @@ const MessageItem = memo(function MessageItem({
             </header>
           )}
 
-            {message.text && (
-            <p className="message__text">
-                <MessageText text={message.text} />
-                {message.editedAt && <span className="message__edited">(đã chỉnh sửa)</span>}
-                {sending && <Clock className="message__clock" size={13} strokeWidth={1.8} aria-label="Đang gửi" />}
-            </p>
-            )}
+          {message.text && (
+            <div className="message__text">
+              <MessageText text={message.text} />
+              {message.editedAt && <span className="message__edited">(đã chỉnh sửa)</span>}
+              {sending && <Clock className="message__clock" size={13} strokeWidth={1.8} aria-label="Đang gửi" />}
+            </div>
+          )}
+
+          {previewUrl && youtubeId && previewPlaying ? (
+            <iframe
+              className="message__youtube"
+              src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1`}
+              title={previewMeta?.title || "YouTube video"}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          ) : previewUrl && (
+            VIDEO_RE.test(previewUrl) ? (
+              <video className="message__video" src={previewUrl} controls preload="metadata" />
+            ) : (
+              youtubeId ? (
+                <button
+                  className="message__youtube-preview"
+                  type="button"
+                  onClick={() => setPreviewPlaying(true)}
+                  aria-label={`Phát ${previewMeta?.title || "video YouTube"}`}
+                >
+                  <img
+                    src={previewMeta?.image || `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+                    alt=""
+                  />
+                  <span className="message__youtube-play">
+                    <Play size={28} fill="currentColor" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="message__youtube-caption">
+                    <strong>{previewMeta?.title || "YouTube"}</strong>
+                    <small>{previewMeta?.description || "YouTube · Video"}</small>
+                  </span>
+                </button>
+              ) : (
+                <a
+                  className="message__link-preview"
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                {previewMeta?.image || youtubeId ? (
+                  <img
+                    className={
+                      youtubeId
+                        ? "message__link-preview-thumb"
+                        : "message__link-preview-avatar"
+                    }
+                    src={previewMeta?.image || `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+                    alt=""
+                  />
+                ) : (
+                  <ExternalLink size={16} strokeWidth={1.7} aria-hidden="true" />
+                )}
+                <span>
+                  <strong>{previewMeta?.title || previewLabel.host}</strong>
+                  <small>
+                    {previewMeta?.description ||
+                      (youtubeId ? "YouTube · Video" : previewLabel.path || previewUrl)}
+                  </small>
+                </span>
+                  {previewMeta?.stars !== undefined && (
+                    <em className="message__link-preview-stars">★ {previewMeta.stars}</em>
+                  )}
+                </a>
+              )
+            )
+          )}
             {message.sticker && (
   <img
     className="message__sticker"
@@ -165,7 +318,7 @@ const MessageItem = memo(function MessageItem({
     decoding="async"
   />
 )}
-          {message.attachment && (
+          {message.attachment && attachmentIsImage && (
             <button
               className="message__image-button"
               type="button"
@@ -179,6 +332,31 @@ const MessageItem = memo(function MessageItem({
                 loading="lazy"
               />
             </button>
+          )}
+
+          {message.attachment && attachmentIsVideo && (
+            <video
+              className="message__video"
+              src={message.attachment.url}
+              controls
+              preload="metadata"
+              aria-label={`Video ${message.attachment.name}`}
+            />
+          )}
+
+          {message.attachment && !attachmentIsImage && !attachmentIsVideo && (
+            <a
+              className="message__file"
+              href={message.attachment.url}
+              download={message.attachment.name}
+            >
+              <FileText size={18} strokeWidth={1.7} aria-hidden="true" />
+              <span>
+                <strong>{message.attachment.name}</strong>
+                <small>{message.attachment.size ? `${Math.ceil(message.attachment.size / 1024)} KB` : "Tệp đính kèm"}</small>
+              </span>
+              <Download size={15} strokeWidth={1.7} aria-hidden="true" />
+            </a>
           )}
 
           {failed && (

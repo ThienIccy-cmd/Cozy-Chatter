@@ -83,40 +83,40 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #111318;
+  --bg: #000000;
 
-  --glass-surface: #181b22;
-  --glass-elevated: #20242e;
-  --glass-popup: #1d2028;
+  --glass-surface: #050505;
+  --glass-elevated: #111111;
+  --glass-popup: #181818;
 
-  --border-soft: #262b36;
-  --border: #2f3542;
-  --border-strong: #434b5c;
+  --border-soft: #292929;
+  --border: #3a3a3a;
+  --border-strong: #5a5a5a;
 
   --shadow-glass: 0 2px 8px rgba(0, 0, 0, 0.28);
   --shadow-popup: 0 16px 40px rgba(0, 0, 0, 0.45);
 
-  --fill: #252a35;
-  --fill-hover: #2e3442;
-  --fill-active: #383f50;
+  --fill: #222222;
+  --fill-hover: #303030;
+  --fill-active: #3a3a3a;
 
   --text: #f3f4f6;
   --text-dim: #d1d5db;
   --text-strong: #ffffff;
-  --text-muted: #9ca3af;
-  --text-label: #9ca3af;
+  --text-muted: #b0b0b0;
+  --text-label: #b0b0b0;
   --text-shadow: none;
 
   --accent: #818cf8;
   --accent-gradient: linear-gradient(180deg, #ffffff 0%, #c9ced9 100%);
 
-  --tint-1: rgba(255, 255, 255, 0.05);
-  --tint-2: rgba(255, 255, 255, 0.08);
-  --tint-3: rgba(255, 255, 255, 0.12);
-  --tint-4: rgba(255, 255, 255, 0.18);
-  --line-1: rgba(255, 255, 255, 0.1);
-  --line-2: rgba(255, 255, 255, 0.18);
-  --line-3: rgba(255, 255, 255, 0.34);
+  --tint-1: rgba(255, 255, 255, 0.065);
+  --tint-2: rgba(255, 255, 255, 0.105);
+  --tint-3: rgba(255, 255, 255, 0.155);
+  --tint-4: rgba(255, 255, 255, 0.22);
+  --line-1: rgba(255, 255, 255, 0.14);
+  --line-2: rgba(255, 255, 255, 0.24);
+  --line-3: rgba(255, 255, 255, 0.42);
   --well: rgba(0, 0, 0, 0.25);
   --well-hover: rgba(0, 0, 0, 0.4);
   --header-tint: rgba(255, 255, 255, 0.03);
@@ -127,21 +127,21 @@
 
   --seg-active: rgba(255, 255, 255, 0.12);
   --seg-shadow: none;
-  --selected-bg: rgba(255, 255, 255, 0.14);
+  --selected-bg: rgba(255, 255, 255, 0.18);
   --selected-text: #ffffff;
   --ring: rgba(255, 255, 255, 0.1);
 
   --avatar-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 14.6%, rgba(255, 255, 255, 0.08) 85.4%);
   --avatar-text: #f3f4f6;
   --avatar-border: rgba(255, 255, 255, 0.22);
-  --avatar-gap: #181b22;
+  --avatar-gap: #000000;
 
   --banner-bg: linear-gradient(164deg, rgba(255, 255, 255, 0.2) 14.645%, rgba(255, 255, 255, 0.07) 48%, rgba(13, 14, 17, 0.65) 85.355%);
   --danger-text: #fca5a5;
   --warn-icon: #f0b232;
   --skeleton: rgba(255, 255, 255, 0.08);
   --skeleton-strong: rgba(255, 255, 255, 0.12);
-  --surface-overlay: #1d2028;
+  --surface-overlay: #181818;
   --scrim: rgba(4, 5, 8, 0.55);
 }
 
