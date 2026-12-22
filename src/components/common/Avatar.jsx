@@ -14,7 +14,7 @@ const photoById = Object.fromEntries(
 );
 
 export default function Avatar({ user, size = 32, dot = 10, status = true, dimmed = false }) {
-  const photo = photoById[user.id];
+  const photo = user.avatarUrl ?? photoById[user.id];
 
   return (
     <span

@@ -70,7 +70,7 @@ const MemberRow = memo(function MemberRow({ member, selected, onSelect, onContex
           </span>
           <span className="member__status" data-status={member.presence} aria-hidden="true" />
         </span>
-        <span className="member__name">{member.name}</span>
+        <span className="member__name" data-role={member.role}>{member.name}</span>
       </button>
     </li>
   );

@@ -28,6 +28,7 @@ const MessageItem = memo(function MessageItem({
   message,
   replyTarget,
   grouped,
+  flash,
   onReply,
   onEdit,
   onDelete,
@@ -104,6 +105,8 @@ const MessageItem = memo(function MessageItem({
   return (
     <article
       className="message"
+      id={`msg-${message.id}`}
+      data-flash={flash || undefined}
       onContextMenu={handleContextMenu}
       data-grouped={grouped || undefined}
       data-picker-open={pickerOpen || undefined}
@@ -137,7 +140,7 @@ const MessageItem = memo(function MessageItem({
         <div className="message__body">
           {!grouped && (
             <header className="message__meta">
-              <span className="message__author">{author.name}</span>
+              <span className="message__author" data-role={author.role}>{author.name}</span>
               <time className="message__time" dateTime={new Date(message.createdAt).toISOString()}>
                 {formatTime(message.createdAt)}
               </time>

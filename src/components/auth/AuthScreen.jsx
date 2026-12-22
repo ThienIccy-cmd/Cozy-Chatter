@@ -94,6 +94,7 @@ const COPY = {
     submit: "Đăng nhập",
     busy: "Đang đăng nhập…",
     switchPrompt: "Chưa có tài khoản?",
+    switchPrompt: "Quên mật khẩu?",
     switchAction: "Đăng ký",
   },
   register: {
@@ -314,7 +315,7 @@ export default function AuthScreen({ onAuth }) {
         </section>
       </div>
 
-      <footer className="auth__footer">
+      <footer className="auth__footer auth__stagger" style={{ "--stagger": 7 }}>
         <div className="auth__brand">
           <span className="auth__logo" aria-hidden="true">
             <MessageCircle size={16} strokeWidth={2.2} />

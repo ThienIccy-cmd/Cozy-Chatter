@@ -217,3 +217,18 @@
   border-radius: inherit;
   object-fit: cover;
 }
+
+/* A server without a picture: first letter on the colour chosen for it */
+.server .server__button[data-accent] {
+  border-color: transparent;
+  background: var(--server-accent);
+}
+
+.server .server__button[data-accent] .server__label {
+  color: #fff;
+  text-shadow: none;
+}
+
+.server[data-state="active"] .server__button[data-accent] {
+  box-shadow: 0 0 0 2px var(--surface-overlay), 0 0 0 4px var(--server-accent);
+}

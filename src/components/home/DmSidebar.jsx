@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Plus, Search, Users } from "lucide-react";
+import { currentUser } from "../../data/mock";
 import Avatar from "../common/Avatar";
-import UserControlPanel from "../common/UserControlPanel";
+import UserPanel from "../common/UserPanel";
 import "./DmSidebar.css";
 
 function GroupAvatar({ members }) {
@@ -57,6 +58,7 @@ export default function DmSidebar({
   activeDmId,
   onOpenFriends,
   onOpenDm,
+  onOpenSettings,
   muted,
   deafened,
   onToggleMute,
@@ -73,6 +75,7 @@ export default function DmSidebar({
       return name.toLowerCase().includes(needle);
     });
   }, [conversations, people, query]);
+
 
   return (
     <aside className="dm-sidebar" aria-label="Tin nhắn trực tiếp">
@@ -120,12 +123,13 @@ export default function DmSidebar({
         {visible.length === 0 && <p className="dm-sidebar__empty">Không có cuộc trò chuyện nào.</p>}
       </div>
 
-      <UserControlPanel
+      <UserPanel
+        user={currentUser}
         muted={muted}
         deafened={deafened}
         onToggleMute={onToggleMute}
         onToggleDeafen={onToggleDeafen}
-        onSettings={onSettings}
+        onOpenSettings={onOpenSettings}
       />
     </aside>
   );

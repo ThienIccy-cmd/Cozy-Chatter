@@ -26,6 +26,8 @@ const ServerIcon = memo(function ServerIcon({ server, active, onSelect }) {
       <button
         className="server__button"
         data-kind={server.kind ?? "default"}
+        data-accent={!server.iconUrl && server.accent && server.label ? "" : undefined}
+        style={!server.iconUrl && server.accent && server.label ? { "--server-accent": server.accent } : undefined}
         aria-label={server.name}
         aria-current={active || undefined}
         onClick={() => onSelect(server.id)}

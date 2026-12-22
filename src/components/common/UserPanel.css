@@ -1,0 +1,66 @@
+/* ---------- User panel (bottom of the sidebars) ---------- */
+.user-panel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 8px;
+  border-top: 1px solid var(--line-1);
+  background: var(--well);
+}
+
+.user-panel__info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.user-panel__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-panel__name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font: 600 12px/18px var(--font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-panel__status {
+  color: var(--text-label);
+  font: 400 10px/15px var(--font);
+}
+
+.user-panel__actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.user-panel__actions button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.user-panel__actions button:hover {
+  background: var(--fill);
+  color: var(--text-strong);
+}
+
+.user-panel__actions button[aria-pressed="true"] {
+  color: #f87171;
+}

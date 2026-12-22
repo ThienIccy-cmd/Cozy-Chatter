@@ -1,0 +1,662 @@
+/* ---------- Wizard shell ---------- */
+.modal.wizard {
+  flex-direction: row;
+  width: min(880px, calc(100vw - 48px));
+  height: min(640px, calc(100vh - 48px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.wizard__steps {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 20px;
+  width: 220px;
+  padding: 28px 16px;
+  border-right: 1px solid var(--line-1);
+  background: var(--header-tint);
+}
+
+.wizard__steps h2 {
+  margin: 0 0 0 12px;
+  color: var(--text-strong);
+  font: 600 15px/22px var(--font);
+}
+
+.wizard__steps ol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wizard__step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-dim);
+  font: 500 13px/20px var(--font);
+  text-align: left;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.wizard__step:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wizard__step:not(:disabled):hover {
+  background: var(--tint-2);
+}
+
+.wizard__step[aria-current="step"] {
+  background: var(--selected-bg);
+  color: var(--selected-text);
+}
+
+.wizard__num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-3);
+  border-radius: 50%;
+  font: 600 11px/1 var(--font);
+}
+
+.wizard__step[aria-current="step"] .wizard__num {
+  border-color: var(--selected-text);
+}
+
+.wizard__step[data-done] .wizard__num {
+  border-color: transparent;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+}
+
+.wizard__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wizard__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 28px 8px;
+}
+
+.wizard__head h3 {
+  margin: 0;
+  color: var(--text-strong);
+  font: 600 18px/26px var(--font);
+}
+
+.wizard__head p {
+  margin: 2px 0 0;
+  color: var(--text-dim);
+  font: 400 12px/18px var(--font);
+}
+
+.wizard__body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 28px 16px;
+  overflow-y: auto;
+}
+
+.wizard__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--line-1);
+}
+
+.wizard__spacer {
+  flex: 1;
+}
+
+.wizard__aside {
+  margin: 16px 0 0;
+  color: var(--text-dim);
+  font: 400 12px/18px var(--font);
+}
+
+.wlink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--selected-text);
+  font: 500 12px/18px var(--font);
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.wlink:hover {
+  text-decoration: underline;
+}
+
+.wlabel {
+  margin: 0;
+  color: var(--text-strong);
+  font: 600 13px/20px var(--font);
+}
+
+/* ---------- Step 1: templates ---------- */
+.wtemplates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.wtemplate {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--tint-1);
+  color: var(--text-dim);
+  text-align: left;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background var(--ease), border-color var(--ease);
+}
+
+.wtemplate:hover {
+  background: var(--tint-2);
+}
+
+.wtemplate[aria-checked="true"] {
+  border-color: var(--selected-text);
+  background: var(--selected-bg);
+}
+
+.wtemplate__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #fff;
+}
+
+.wtemplate__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wtemplate__name {
+  color: var(--text-strong);
+  font: 600 13px/20px var(--font);
+}
+
+.wtemplate__desc {
+  font: 400 12px/18px var(--font);
+}
+
+.wtemplate__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.wtemplate__chips i {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--tint-3);
+  color: var(--text-dim);
+  font: 400 11px/16px var(--font);
+  font-style: normal;
+}
+
+.wtemplate__check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--selected-text);
+}
+
+/* ---------- Step 2: customize / review ---------- */
+.wcustom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 24px;
+}
+
+.wcustom__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.wicon-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.wicon {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1px dashed var(--line-3);
+  border-radius: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wicon img,
+.wicon > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 19px;
+  color: #fff;
+  font: 600 28px/1 var(--font);
+  object-fit: cover;
+  text-shadow: none;
+}
+
+.wicon__badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--surface-overlay);
+  border-radius: 50%;
+  background: var(--btn-bg);
+  color: var(--btn-text);
+}
+
+.wdesc {
+  height: auto;
+  padding: 10px 16px;
+  line-height: 20px;
+  resize: vertical;
+}
+
+.wpreview {
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--tint-1);
+}
+
+.wpreview__banner {
+  height: 64px;
+  opacity: 0.9;
+}
+
+.wpreview__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 16px;
+  overflow: hidden;
+  border: 3px solid var(--surface-overlay);
+  border-radius: 16px;
+  color: #fff;
+  font: 600 22px/1 var(--font);
+  position: relative;
+}
+
+.wpreview__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wpreview__name,
+.wpreview__desc,
+.wpreview__meta {
+  margin: 0;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.wpreview__name {
+  padding-top: 8px;
+  color: var(--text-strong);
+  font: 600 14px/20px var(--font);
+}
+
+.wpreview__name[data-placeholder] {
+  color: var(--text-muted);
+}
+
+.wpreview__desc {
+  padding-top: 2px;
+  color: var(--text-dim);
+  font: 400 12px/18px var(--font);
+}
+
+.wpreview__meta {
+  padding: 10px 16px 16px;
+  color: var(--text-muted);
+  font: 400 11px/16px var(--font);
+}
+
+/* ---------- Step 3: channels ---------- */
+.wchannels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.wchannels__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wchannel {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.wchannel__move {
+  display: flex;
+  flex-direction: column;
+}
+
+.wchannel__move button,
+.wchannel__kind,
+.wchannel__del {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.wchannel__move button {
+  width: 22px;
+  height: 18px;
+  border-radius: 5px;
+}
+
+.wchannel__kind,
+.wchannel__del {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.wchannel__kind {
+  background: var(--tint-2);
+  color: var(--text-dim);
+}
+
+.wchannel__move button:hover:not(:disabled),
+.wchannel__kind:hover:not(:disabled),
+.wchannel__del:hover:not(:disabled) {
+  background: var(--tint-4);
+  color: var(--text-strong);
+}
+
+.wchannel__del:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger-text);
+}
+
+.wchannel button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.wchannel__name {
+  height: 38px;
+}
+
+.wchannel__error {
+  grid-column: 3 / -1;
+  margin-top: -4px;
+}
+
+/* ---------- Step 4: privacy ---------- */
+.wprivacy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wprivacy .wlabel:not(:first-child) {
+  margin-top: 8px;
+}
+
+.wradios {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.wradios .ui-option {
+  align-items: flex-start;
+}
+
+.wradios .ui-option svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.wradios .ui-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wradios .ui-option b {
+  font: 600 13px/20px var(--font);
+}
+
+.wradios .ui-option small {
+  color: var(--text-muted);
+  font: 400 12px/18px var(--font);
+}
+
+.wprivacy .srow .ui-segmented {
+  flex: none;
+}
+
+/* ---------- Step 5: invite ---------- */
+.winvite {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.winvite__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: -8px;
+}
+
+.winvite__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  background: var(--tint-1);
+  list-style: none;
+}
+
+.winvite__list li + li {
+  border-top: 1px solid var(--line-1);
+}
+
+.wfriend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.wfriend__name {
+  flex: 1;
+  color: var(--text-strong);
+  font: 500 13px/20px var(--font);
+}
+
+.wfriend input {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid var(--line-3);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.wfriend input:checked {
+  border-color: var(--btn-bg);
+  background: var(--btn-bg);
+}
+
+.wfriend input:checked::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--btn-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.wfriend input:focus-visible {
+  outline: 2px solid var(--selected-text);
+  outline-offset: 2px;
+}
+
+/* ---------- Step 6: review ---------- */
+.wreview {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border: 1px solid var(--line-1);
+  border-radius: 12px;
+  background: var(--tint-1);
+}
+
+.wreview__row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+}
+
+.wreview__row + .wreview__row {
+  border-top: 1px solid var(--line-1);
+}
+
+.wreview dt {
+  color: var(--text-muted);
+  font: 400 12px/18px var(--font);
+}
+
+.wreview dd {
+  margin: 0;
+  color: var(--text-strong);
+  font: 500 13px/20px var(--font);
+}
+
+/* ---------- Join dialog ---------- */
+.wjoin {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--tint-1);
+}
+
+.wjoin__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--avatar-bg);
+  color: #fff;
+  font: 600 20px/1 var(--font);
+}
+
+.wjoin__name {
+  margin: 0;
+  color: var(--text-strong);
+  font: 600 14px/20px var(--font);
+}
+
+.wjoin__desc {
+  margin: 0;
+  color: var(--text-dim);
+  font: 400 12px/18px var(--font);
+}
+
+.wjoin__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font: 400 11px/16px var(--font);
+}
+
+@media (max-width: 720px) {
+  .wizard__steps { display: none; }
+  .wtemplates, .wradios, .wcustom { grid-template-columns: 1fr; }
+}

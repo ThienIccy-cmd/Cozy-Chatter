@@ -232,3 +232,116 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text-muted);
 }
+/* ---------- Preferences (Settings > Giao diện) ---------- */
+
+/* Resource saver: no blur anywhere, panels stay solid */
+:root[data-saver="on"] *,
+:root[data-saver="on"] *::before,
+:root[data-saver="on"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Reduced motion: effects finish instantly. Spinners keep turning so "loading" stays visible. */
+:root[data-motion="reduce"] *:not(.spinner),
+:root[data-motion="reduce"] *:not(.spinner)::before,
+:root[data-motion="reduce"] *:not(.spinner)::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Chat text size and density */
+.message__text,
+.dm-message__text {
+  font-size: var(--chat-font-size, 13px);
+  line-height: 1.55;
+}
+
+:root[data-density="compact"] .message-list {
+  gap: 6px;
+}
+
+:root[data-density="compact"] .dm-messages {
+  gap: 12px;
+}
+
+/* Name colours come from the server's roles (Settings > Vai trò và quyền) */
+.message__author[data-role="admin"],
+.member__name[data-role="admin"] {
+  color: var(--role-admin, var(--text-strong));
+}
+
+.message__author[data-role="mod"],
+.member__name[data-role="mod"] {
+  color: var(--role-mod, var(--text-strong));
+}
+
+/* Pale role colours need darkening on a white surface to stay readable */
+:root[data-theme="light"] .message__author[data-role="admin"],
+:root[data-theme="light"] .member__name[data-role="admin"] {
+  color: color-mix(in srgb, var(--role-admin, var(--text-strong)) 70%, black);
+}
+
+:root[data-theme="light"] .message__author[data-role="mod"],
+:root[data-theme="light"] .member__name[data-role="mod"] {
+  color: color-mix(in srgb, var(--role-mod, var(--text-strong)) 70%, black);
+}
+
+/* ---------- Responsive drawers ---------- */
+.drawer-scrim {
+  position: fixed;
+  inset: 50px 0 0; /* below the title bar, so its menu button still closes the drawer */
+  z-index: 60;
+  background: var(--scrim);
+  animation: overlay-fade 160ms ease-out;
+}
+
+/* < 768px: the server rail and channel list slide in over the chat */
+.sidebar-dock[data-narrow] {
+  position: fixed;
+  top: 56px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 70;
+  box-shadow: var(--shadow-popup);
+  visibility: hidden;
+  transform: translateX(calc(-100% - 24px));
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
+}
+
+.sidebar-dock[data-narrow][data-open] {
+  visibility: visible;
+  transform: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+/* < 1024px: the member list slides in from the right */
+.drawer--right {
+  position: fixed;
+  top: 56px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 70;
+  display: flex;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-popup);
+  animation: drawer-in-right 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes drawer-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
+@media (max-width: 767px) {
+  .chat-header__topic,
+  .chat-header__divider {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-dock[data-narrow], .sidebar-dock[data-narrow][data-open] { transition: none; }
+  .drawer--right, .drawer-scrim { animation: none; }
+}

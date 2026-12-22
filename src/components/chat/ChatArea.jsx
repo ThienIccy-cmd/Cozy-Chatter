@@ -1,57 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bell, Hash, MessageSquareText, Pin, Search, Users } from "lucide-react";
+import ChatHeader from "./ChatHeader";
 import MessageList from "./MessageList";
 import Composer from "./Composer";
 import "./ChatArea.css";
 
-const HEADER_BUTTONS = [
-  { label: "Luồng", icon: MessageSquareText },
-  { label: "Tin đã ghim", icon: Pin },
-  { label: "Thông báo", icon: Bell },
-];
-
-function ChatHeader({ channel, membersOpen, onToggleMembers }) {
-  return (
-    <header className="chat-header">
-      <div className="chat-header__title">
-        <Hash size={18} strokeWidth={1.6} />
-        <h1 className="chat-header__name accent-text">{channel.name}</h1>
-        {channel.topic && (
-          <>
-            <span className="chat-header__divider" />
-            <p className="chat-header__topic">{channel.topic}</p>
-          </>
-        )}
-      </div>
-
-      <div className="chat-header__actions">
-        {HEADER_BUTTONS.map(({ label, icon: Icon }) => (
-          <button key={label} className="chat-header__button" aria-label={label}>
-            <Icon size={18} strokeWidth={1.6} />
-          </button>
-        ))}
-
-        <button
-          className="chat-header__button"
-          aria-label="Thành viên"
-          aria-pressed={membersOpen}
-          onClick={onToggleMembers}
-        >
-          <Users size={18} strokeWidth={1.6} />
-        </button>
-
-        <button className="chat-header__search">
-          Tìm kiếm
-          <Search size={14} strokeWidth={1.6} />
-        </button>
-      </div>
-    </header>
-  );
-}
-
 // `chat` is the useChatMessages() result for this channel; it lives in the workspace so
 // messages can also arrive in channels that are not on screen.
-export default function ChatArea({ storeKey, chat, channel, loading, membersOpen, onToggleMembers }) {
+export default function ChatArea({ storeKey, chat, channel, loading, membersOpen, onToggleMembers, notify, onChangeNotify }) {
   const {
     messages,
     firstUnreadId,
@@ -93,6 +48,20 @@ export default function ChatArea({ storeKey, chat, channel, loading, membersOpen
     [mode, sendMessage],
   );
 
+  // Scroll a message into view and flash it (used by search and the pinned list)
+  const [flashId, setFlashId] = useState(null);
+  const jumpTo = useCallback((id) => {
+    setFlashId(id);
+    // next tick, so a popover that is closing does not fight the scroll
+    setTimeout(() => document.getElementById(`msg-${id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+  }, []);
+  useEffect(() => {
+    if (!flashId) return undefined;
+    const timer = setTimeout(() => setFlashId(null), 1800);
+    return () => clearTimeout(timer);
+  }, [flashId]);
+  useEffect(() => setFlashId(null), [storeKey]);
+
   const actions = useMemo(
     () => ({
       onReply: (message) => setMode({ type: "reply", message }),
@@ -113,11 +82,16 @@ export default function ChatArea({ storeKey, chat, channel, loading, membersOpen
     <section className="chat" aria-label={`Kênh ${channel.name}`}>
       <ChatHeader
         channel={channel}
+        messages={messages}
         membersOpen={membersOpen}
         onToggleMembers={onToggleMembers}
+        notify={notify}
+        onChangeNotify={onChangeNotify}
+        onJump={jumpTo}
+        onUnpin={togglePin}
       />
 
-      <MessageList key={`list-${storeKey}`} loading={loading} channelName={channel.name} messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
+      <MessageList key={`list-${storeKey}`} loading={loading} flashId={flashId} channelName={channel.name} messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
 
       <Composer
         key={`composer-${storeKey}`}
