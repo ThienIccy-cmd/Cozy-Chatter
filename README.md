@@ -1,211 +1,325 @@
+ <div align="center">
 
-<div align="center">
-  <h1>☁️ Cozy Chatter</h1>
-  <p><strong>Your people. Your spaces. One cozy place to talk.</strong></p>
-  <p>A desktop-first community chat prototype built for thoughtful conversations and beautifully organized spaces.</p>
-  <p>
-    <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
-    <img src="https://img.shields.io/badge/Tauri-2-FFC131?style=flat-square&logo=tauri&logoColor=black" alt="Tauri 2" />
-    <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 8" />
-    <img src="https://img.shields.io/badge/Status-Prototype-orange?style=flat-square" alt="Prototype status" />
-  </p>
+# Cozy Chatter
+
+**Your people. Your spaces. One cozy place to talk.**
+
+A desktop-first community messaging experience, built for thoughtful conversations and beautifully organized spaces.
+
+<br />
+
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=flat-square&logo=tauri&logoColor=black)](https://v2.tauri.app/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+![Status](https://img.shields.io/badge/Status-Prototype-orange?style=flat-square)
+
+<br />
+
+**[Overview](#overview) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started)**
+
+<br />
+
+<img src="docs/assets/demo.gif" width="100%" alt="Cozy Chatter application preview" />
+
+<sub>Cozy Chatter — Desktop community messaging prototype</sub>
+
 </div>
 
 ---
 
-## ✨ About
+## Overview
 
-**Cozy Chatter** is a desktop messaging experience designed around communities, channels, friends, and direct conversations. It pairs a React interface with **Tauri 2** to explore a lightweight native desktop experience without giving up the flexibility of the web stack.
+Cozy Chatter is a desktop messaging application concept built around communities, workspaces, channels, friends, and direct conversations.
 
-The project currently focuses on the interaction design and frontend experience: navigating workspaces, composing messages, managing conversations, and exploring voice-room controls. It is a **frontend prototype** with seeded demo data—not yet a production messaging service.
+Combining the flexibility of **React 19** with the lightweight native capabilities of **Tauri 2**, the project explores what a modern desktop community platform can feel like.
 
-## 🧩 What you can explore
+The experience focuses on intuitive navigation, thoughtful interaction design, and a consistent visual language across the application.
 
-### Workspace & channels
-- A server rail and dedicated channel navigation.
-- Create workspaces from starter templates and add text or voice channels.
-- Switch between servers, channels, and your personal home area.
-- Private-channel indicators, member sidebar, and invitation interface.
+> **Project status:** Cozy Chatter is currently a frontend and interaction prototype powered by seeded demo data. Production authentication, persistent storage, real-time messaging, and media communication are not yet implemented.
 
-### Messaging
-- Channel conversations and one-to-one or group direct messages.
-- Message replies, editing, deletion, pinning, and emoji reactions.
-- Emoji and sticker pickers, plus image/file attachment previews.
-- Sending, failed-message, and retry states in the channel composer.
-- Message grouping, timestamps, unread separators, and jump-to-latest behavior.
+## Features
 
-### Friends & notifications
-- Browse online, all, pending, and blocked friend views.
-- Send and accept demo friend requests, then open a direct conversation.
-- Unread counts and mention indicators across channels.
+### Workspace & Navigation
+
+- Workspace creation with starter templates.
+- Dedicated server and channel navigation.
+- Text and voice channel interfaces.
+- Private-channel indicators.
+- Member sidebar and invitation interface.
+- Quick switcher for navigating workspaces, channels, and conversations.
+
+### Messaging Experience
+
+- Channel conversations and direct messages.
+- One-to-one and group conversations.
+- Message replies, editing, deletion, and pinning.
+- Emoji reactions and sticker picker.
+- Image and file attachment previews.
+- Sending, failed-message, and retry states.
+- Message grouping, timestamps, and unread separators.
+
+### Friends & Notifications
+
+- Online, all, pending, and blocked friend views.
+- Demo friend requests and acceptance flows.
+- Direct conversations with friends.
+- Unread counts and mention indicators.
 - Notification cards with quick reply, mute, and dismiss interactions.
 
-### Desktop experience
-- Custom frameless window layout with native window controls.
-- Dark and light theme switching.
-- A quick switcher for jumping between servers, channels, and DMs.
-- Connection-state feedback and a development-only offline simulation.
+### Desktop Experience
 
-### Voice-room interface
-- A dedicated voice-room screen with participant and speaking indicators.
-- UI controls for mute, deafen, camera, and screen-sharing options.
+- Native desktop application powered by Tauri 2.
+- Custom frameless window layout.
+- Dark and light themes.
+- Keyboard shortcuts and quick navigation.
+- Connection-state feedback.
+- Development-only offline simulation.
 
-> **Prototype note:** Voice, camera, and screen-sharing controls currently demonstrate interface state only. They do not capture or transmit audio, video, or screen content.
+### Voice Room Interface
 
-## 🛠️ Tech stack
+- Dedicated voice-room screen.
+- Participant and speaking indicators.
+- Mute and deafen controls.
+- Camera and screen-sharing interface controls.
+
+**Note:** Voice, camera, and screen-sharing features currently demonstrate UI states only. They do not capture or transmit actual media.
+
+---
+
+## Application Preview
+
+Screenshots and recordings are intended to showcase the actual application interface.
+
+<div align="center">
+
+### Workspace
+
+<img src="docs/assets/workspace.png" width="100%" alt="Cozy Chatter workspace interface" />
+
+### Messaging
+
+<img src="docs/assets/messaging.png" width="100%" alt="Cozy Chatter messaging interface" />
+
+### Friends & Direct Messages
+
+<img src="docs/assets/friends.png" width="100%" alt="Cozy Chatter friends interface" />
+
+### Voice Room
+
+<img src="docs/assets/voice-room.png" width="100%" alt="Cozy Chatter voice room interface" />
+
+</div>
+
+---
+
+## Tech Stack
 
 | Layer | Technology |
-| --- | --- |
-| Desktop runtime | [Tauri 2](https://v2.tauri.app/) |
-| Frontend | [React 19](https://react.dev/) |
-| Development & bundling | [Vite 8](https://vite.dev/) |
-| Native layer | Rust |
+|---|---|
+| Desktop Runtime | [Tauri 2](https://v2.tauri.app/) |
+| Frontend Framework | [React 19](https://react.dev/) |
+| Build Tool | [Vite 8](https://vite.dev/) |
+| Native Layer | Rust |
 | Icons | [Lucide React](https://lucide.dev/) |
-| Emoji picker | [Emoji Mart](https://github.com/missive/emoji-mart) |
+| Emoji Picker | [Emoji Mart](https://github.com/missive/emoji-mart) |
 | Typography | Poppins via Fontsource |
 
-## 🚀 Getting started
+---
+
+## Getting Started
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) and npm.
-- [Rust](https://www.rust-lang.org/tools/install) for running or building the desktop app.
-- The platform-specific prerequisites required by [Tauri 2](https://v2.tauri.app/start/prerequisites/).
+Make sure you have the following installed:
 
-### 1. Clone the repository
+- [Node.js](https://nodejs.org/) and npm.
+- [Rust](https://www.rust-lang.org/tools/install).
+- [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
+
+### Installation
+
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/ThienIccy-cmd/Cozy-Chatter.git
+
 cd Cozy-Chatter
 ```
 
-### 2. Install dependencies
+**2. Install dependencies**
 
 ```bash
 npm install
 ```
 
-### 3. Run the frontend in your browser
+**3. Start the frontend development server**
 
 ```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite. This project configures the development server to use **port 1420**.
+Open the local URL provided by Vite.
 
-### 4. Run the desktop application
+The development server is configured to use port `1420`.
+
+**4. Launch the desktop application**
 
 ```bash
 npm run tauri dev
 ```
 
-Tauri will start the Vite development server and open the desktop window.
+Tauri automatically starts the Vite development server and launches the desktop application.
 
-## 📦 Build
+---
 
-Build the frontend assets:
+## Build & Production
+
+Build the frontend:
 
 ```bash
 npm run build
 ```
 
-Build the desktop application bundle:
+Build the desktop application:
 
 ```bash
 npm run tauri build
 ```
 
-Preview the frontend production build locally:
+Preview the production frontend locally:
 
 ```bash
 npm run preview
 ```
 
-## ⌨️ Keyboard shortcuts
+---
+
+## Keyboard Shortcuts
 
 | Shortcut | Action |
-| --- | --- |
-| `Ctrl + K` / `Cmd + K` | Open the quick switcher |
-| `↑` / `↓` | Move through quick-switcher results |
-| `Enter` | Open the selected result or send a message |
-| `Shift + Enter` | Add a new line in the message composer |
-| `Ctrl + M` / `Cmd + M` | Toggle the microphone state |
-| `Esc` | Close the quick switcher or cancel the current reply/edit mode |
-| `Ctrl + Shift + O` | Toggle the simulated offline state in development |
+|---|---|
+| `Ctrl + K` / `Cmd + K` | Open quick switcher |
+| `↑` / `↓` | Navigate quick-switcher results |
+| `Enter` | Open selected result or send a message |
+| `Shift + Enter` | Insert a new line |
+| `Ctrl + M` / `Cmd + M` | Toggle microphone state |
+| `Esc` | Close quick switcher or cancel reply/edit mode |
+| `Ctrl + Shift + O` | Toggle simulated offline mode in development |
 
-## 🗂️ Project structure
+---
+
+## Project Structure
 
 ```text
 Cozy-Chatter/
-├── public/                  # Static public assets
+├── public/
+├── docs/
+│   └── assets/
+│       ├── demo.gif
+│       ├── workspace.png
+│       ├── messaging.png
+│       ├── friends.png
+│       └── voice-room.png
 ├── src/
 │   ├── components/
-│   │   ├── auth/             # Sign-in and registration interface
-│   │   ├── chat/             # Channel messages, composer, reactions, stickers
-│   │   ├── common/           # Shared UI components
-│   │   ├── home/             # Friends and direct messages
-│   │   ├── layout/           # Title bar, server rail, sidebars
-│   │   ├── members/          # Workspace member list
-│   │   ├── modals/           # Dialogs, invitations, quick switcher
-│   │   ├── notifications/    # Notification stack
-│   │   └── voice/            # Voice-room and sharing UI
-│   ├── data/                 # Seed data and demo content
-│   ├── hooks/                # Reusable state and interaction hooks
-│   ├── overlays/             # Toasts, menus, dialogs, and overlays
-│   ├── utils/                # Shared utilities
-│   ├── App.jsx               # Main application workspace
-│   ├── index.css             # Global styles
-│   └── main.jsx              # React entry point
+│   │   ├── auth/
+│   │   ├── chat/
+│   │   ├── common/
+│   │   ├── home/
+│   │   ├── layout/
+│   │   ├── members/
+│   │   ├── modals/
+│   │   ├── notifications/
+│   │   └── voice/
+│   ├── data/
+│   ├── hooks/
+│   ├── overlays/
+│   ├── utils/
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
 ├── src-tauri/
-│   ├── icons/                # Desktop application icons
-│   ├── src/                  # Rust application entry points
-│   ├── Cargo.toml            # Rust dependencies and build settings
-│   └── tauri.conf.json       # Tauri application configuration
+│   ├── icons/
+│   ├── src/
+│   ├── Cargo.toml
+│   └── tauri.conf.json
 ├── index.html
 ├── package.json
 ├── package-lock.json
 └── vite.config.js
 ```
 
-## 🧪 Current implementation & limitations
+---
 
-Cozy Chatter is still in its prototype phase. The distinction between implemented UI interactions and production infrastructure is important:
+## Current Implementation
 
-| Area | Current implementation |
-| --- | --- |
-| Sign-in / registration | Form validation and a demo session profile stored in browser `localStorage`; no real account verification or backend authentication. |
-| Servers, channels, friends, and messages | Seeded data and frontend state; changes are not synchronized between users or persisted in a database. |
-| Incoming messages and notifications | Scripted demo events are used to showcase unread badges, mentions, and notifications. |
-| Attachments | Previewed locally with browser object URLs; files are not uploaded to a storage service. |
-| Connection status | Based on browser online/offline events, with a development simulation; it is not a check against a messaging server. |
-| Voice, camera, and screen sharing | UI-only controls and simulated participant state; no WebRTC or media capture is connected. |
-| Native Rust backend | Minimal Tauri application shell at this stage. |
+Cozy Chatter is still under development. The following table distinguishes the current prototype from the infrastructure required for a production messaging application.
 
-**Please treat the current build as a UI/interaction prototype.** Do not use the demo sign-in flow or simulated communication controls as real authentication or messaging functionality.
+| Component | Current Status |
+|---|---|
+| Authentication | Demo session using browser `localStorage`; no real account verification |
+| Workspaces & Channels | Seeded data and frontend state |
+| Messages | Local frontend state; no database persistence |
+| Notifications | Scripted demo events |
+| Attachments | Local browser previews using object URLs |
+| Connection Status | Browser online/offline events and development simulation |
+| Voice & Video | Interface simulation only |
+| Screen Sharing | Interface simulation only |
+| Native Backend | Minimal Tauri and Rust application shell |
 
-## 🧭 Next milestones
+**Important:** The current sign-in flow is not production authentication. Messages and workspace changes are not synchronized between users or persisted in a database.
 
-- [ ] Connect sign-in and registration to a real authentication service.
-- [ ] Add a database and persistent storage for users, workspaces, channels, and messages.
-- [ ] Implement real-time messaging, presence, and cross-device synchronization.
+---
+
+## Roadmap
+
+The following milestones represent the planned development direction.
+
+- [ ] Implement real authentication and account management.
+- [ ] Introduce database persistence for users, workspaces, channels, and messages.
+- [ ] Build real-time messaging and presence.
+- [ ] Implement cross-device synchronization.
 - [ ] Add secure file uploads and attachment storage.
-- [ ] Integrate real voice/video communication and screen sharing.
-- [ ] Add automated tests and a desktop release workflow.
+- [ ] Integrate WebRTC for voice and video communication.
+- [ ] Implement actual screen sharing.
+- [ ] Add automated testing and desktop release workflows.
 
-## 🤝 Contributing
+---
+
+## Contributing
 
 Contributions, ideas, and constructive feedback are welcome.
 
 1. Fork the repository.
-2. Create a feature branch: `git switch -c feature/your-feature`.
-3. Make your changes and verify the app with `npm run dev` or `npm run tauri dev`.
-4. Open a pull request with a clear summary and relevant screenshots for UI changes.
+2. Create a feature branch:
 
-For larger changes, consider opening an issue first so the direction can be discussed before implementation.
+   ```bash
+   git switch -c feature/your-feature
+   ```
+
+3. Implement your changes.
+4. Verify the application:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Submit a pull request with a clear description and relevant screenshots for UI changes.
+
+For larger changes, consider opening an issue first to discuss the proposed direction.
 
 ---
 
 <div align="center">
-  <p><strong>Made to make conversations feel a little more at home.</strong></p>
-  <sub>Cozy Chatter · Desktop chat prototype</sub>
+
+### Made to make conversations feel a little more at home.
+
+**Cozy Chatter**
+
+<sub>Built with React, Tauri, and a little attention to detail.</sub>
+
+<br />
+
+[GitHub Repository](https://github.com/ThienIccy-cmd/Cozy-Chatter)
+
 </div>
