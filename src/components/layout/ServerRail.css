@@ -12,11 +12,78 @@
 }
 
 .server-rail__item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   width: 100%;
+}
+
+.server-rail__slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.server-rail__item--nested {
+  width: 100%;
+}
+
+.server-rail__folder-children {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  background: var(--tint-2);
+}
+
+.server-rail__item .server__button {
+  cursor: grab;
+  touch-action: none;
+}
+
+.server-rail__item .server__button:active {
+  cursor: grabbing;
+}
+
+.server-rail__item[data-dragging] {
+  opacity: 0.45;
+}
+
+.server-rail__item[data-drop-position="before"]::before,
+.server-rail__item[data-drop-position="after"]::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  z-index: 2;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--selected-text);
+}
+
+.server-rail__item[data-drop-position="before"]::before {
+  top: -5px;
+}
+
+.server-rail__item[data-drop-position="after"]::after {
+  bottom: -5px;
+}
+
+.server-rail__item[data-drop-position="group"] {
+  outline: 1px solid rgba(255, 255, 255, 0.95);
+  outline-offset: 4px;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.22),
+    0 0 18px rgba(255, 255, 255, 0.16);
 }
 
 .server-rail__divider {
@@ -189,7 +256,7 @@
   gap: 4px;
 }
 
-.folder__dot {
+.folder__server {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -197,16 +264,16 @@
   height: 15px;
   border: 1px solid var(--line-2);
   border-radius: 50%;
-  background: var(--tint-3);
+  background: var(--folder-accent, var(--tint-3));
+  color: #fff;
+  font: 600 8px/1 var(--font);
+  overflow: hidden;
 }
 
-.folder__dot::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-muted);
-  opacity: var(--opacity);
+.folder__server img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 /* Uploaded server icon fills the button */
 .server__image {

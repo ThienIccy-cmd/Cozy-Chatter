@@ -1,9 +1,28 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { currentChannel, servers as baseServers } from "../data/mock";
 import { SERVER_DEFAULTS, SERVER_TEMPLATES } from "../data/servers";
 
 let counter = 0;
 const newId = (prefix) => `${prefix}-${Date.now().toString(36)}-${counter++}`;
+const STORAGE_KEY = "discord-lite:servers";
+
+const loadState = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (
+      saved &&
+      Array.isArray(saved.servers) &&
+      saved.channels &&
+      saved.roles &&
+      saved.bans
+    ) {
+      return saved;
+    }
+  } catch {
+    // Ignore invalid or unavailable local storage and use the starter data.
+  }
+  return null;
+};
 
 // channel: { id, name, kind: "text" | "voice", private, topic?, participants? }
 const seedChannels = {
@@ -38,12 +57,79 @@ const channelObject = (channel) => ({
 const templateChannels = (templateId) =>
   (SERVER_TEMPLATES.find((template) => template.id === templateId) ?? SERVER_TEMPLATES[0]).channels;
 
+const folderFor = (servers, serverId) =>
+  servers.find(
+    (server) =>
+      server.kind === "folder" &&
+      (server.id === serverId || server.serverIds.includes(serverId)),
+  );
+
+const groupServersIn = (servers, fromId, toId, folderId) => {
+  const source = servers.find((server) => server.id === fromId);
+  const target = servers.find((server) => server.id === toId);
+  if (!source || !target || fromId === toId) return servers;
+
+  const sourceFolder = folderFor(servers, fromId);
+  const targetFolder = folderFor(servers, toId);
+  const sourceIds = source.kind === "folder" ? sourceFolder?.serverIds ?? [fromId] : [fromId];
+  const targetIds = targetFolder?.serverIds ?? [toId];
+  if (sourceFolder && sourceFolder === targetFolder) return servers;
+
+  if (targetFolder) {
+    const merged = [...new Set([...targetIds, ...sourceIds])];
+    const sourceIsFolder = source.kind === "folder";
+    let next = servers;
+
+    if (sourceIsFolder) {
+      next = next.filter((server) => server.id !== sourceFolder.id);
+    } else if (sourceFolder) {
+      const remaining = sourceFolder.serverIds.filter((id) => id !== fromId);
+      next = remaining.length > 1
+        ? next.map((server) =>
+            server.id === sourceFolder.id ? { ...server, serverIds: remaining } : server,
+          )
+        : next.filter((server) => server.id !== sourceFolder.id);
+    }
+
+    return next.map((server) =>
+      server.id === targetFolder.id ? { ...server, serverIds: merged } : server,
+    );
+  }
+
+  if (sourceFolder) {
+    return servers.map((server) =>
+        server.id === sourceFolder.id
+          ? { ...server, serverIds: [...new Set([...sourceFolder.serverIds, toId])] }
+          : server,
+      );
+  }
+
+  const targetIndex = servers.findIndex((server) => server.id === toId);
+  const next = [...servers];
+  next.splice(Math.min(targetIndex, next.length), 0, {
+    id: folderId,
+    name: "Nhóm server",
+    kind: "folder",
+    serverIds: [toId, fromId],
+  });
+  return next;
+};
+
 // Servers and their channels. Swap the setters for API calls once a backend exists.
 export function useServers() {
-  const [servers, setServers] = useState(baseServers);
-  const [channels, setChannels] = useState(seedChannels);
-  const [roles, setRoles] = useState({ mono: seedRoles() });
-  const [bans, setBans] = useState(seedBans);
+  const [saved] = useState(loadState);
+  const [servers, setServers] = useState(saved?.servers ?? baseServers);
+  const [channels, setChannels] = useState(saved?.channels ?? seedChannels);
+  const [roles, setRoles] = useState(saved?.roles ?? { mono: seedRoles() });
+  const [bans, setBans] = useState(saved?.bans ?? seedBans);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ servers, channels, roles, bans }));
+    } catch {
+      // Keep the app usable when local storage is unavailable.
+    }
+  }, [servers, channels, roles, bans]);
 
   // config: { name, iconUrl, accent, description, templateId, channels?, privacy, requireVerified,
   //           defaultNotifications }. `channels` overrides the template's list (the wizard edits it).
@@ -71,10 +157,51 @@ export function useServers() {
   }, []);
 
   const leaveServer = useCallback((serverId) => {
-    setServers((all) => all.filter((server) => server.id !== serverId));
+    setServers((all) =>
+      all
+        .filter((server) => server.id !== serverId)
+        .map((server) =>
+          server.kind === "folder"
+            ? { ...server, serverIds: server.serverIds.filter((id) => id !== serverId) }
+            : server,
+        ),
+    );
     setChannels((all) => {
       const { [serverId]: _removed, ...rest } = all;
       return rest;
+    });
+  }, []);
+
+  const reorderServers = useCallback((fromId, toId, position = "before") => {
+    const folderId = position === "group" ? newId("folder") : null;
+    setServers((all) => {
+      if (position === "group") return groupServersIn(all, fromId, toId, folderId);
+
+      const sourceFolder = folderFor(all, fromId);
+      const targetFolder = folderFor(all, toId);
+      if (sourceFolder && sourceFolder === targetFolder) {
+        const nextIds = [...sourceFolder.serverIds];
+        const fromIndex = nextIds.indexOf(fromId);
+        const toIndex = nextIds.indexOf(toId);
+        if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return all;
+        const [moved] = nextIds.splice(fromIndex, 1);
+        const targetIndex = nextIds.indexOf(toId);
+        nextIds.splice(targetIndex + (position === "after" ? 1 : 0), 0, moved);
+        return all.map((server) =>
+          server.id === sourceFolder.id ? { ...server, serverIds: nextIds } : server,
+        );
+      }
+
+      const fromIndex = all.findIndex((server) => server.id === fromId);
+      const toIndex = all.findIndex((server) => server.id === toId);
+      if (fromIndex <= 0 || toIndex <= 0 || fromIndex === toIndex) return all;
+
+      const next = [...all];
+      const [moved] = next.splice(fromIndex, 1);
+      const targetIndex = next.findIndex((server) => server.id === toId);
+      const insertIndex = targetIndex + (position === "after" ? 1 : 0);
+      next.splice(insertIndex, 0, moved);
+      return next;
     });
   }, []);
 
@@ -118,5 +245,5 @@ export function useServers() {
     setBans((all) => ({ ...all, [serverId]: (all[serverId] ?? []).filter((ban) => ban.id !== banId) }));
   }, []);
 
-  return { servers, channels, roles, bans, addServer, leaveServer, createChannel, updateServer, updateChannel, deleteChannel, saveRoles, unban };
+  return { servers, channels, roles, bans, addServer, leaveServer, reorderServers, createChannel, updateServer, updateChannel, deleteChannel, saveRoles, unban };
 }
