@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Bell, BellOff, Hash, MessageSquareText, Pin, Search, SearchX, Users } from "lucide-react";
 import { users } from "../../data/mock";
-import { useOverlay } from "../../overlays/OverlayProvider";
 import { formatTime } from "../../utils/time";
 import AnchoredPopover from "../common/AnchoredPopover";
 import Avatar from "../common/Avatar";
@@ -197,8 +196,7 @@ function SearchBox({ messages, onJump }) {
 }
 
 // ---------- Header ----------
-export default function ChatHeader({ channel, messages, membersOpen, onToggleMembers, notify, onChangeNotify, onJump, onUnpin }) {
-  const { toast } = useOverlay();
+export default function ChatHeader({ channel, messages, membersOpen, onToggleMembers, notify, onChangeNotify, onJump, onUnpin, threadOpen, onToggleThread }) {
   const [open, setOpen] = useState(null); // "pins" | "notify" | null
   const pinRef = useRef(null);
   const notifyRef = useRef(null);
@@ -220,8 +218,8 @@ export default function ChatHeader({ channel, messages, membersOpen, onToggleMem
       </div>
 
       <div className="chat-header__actions">
-        <Tooltip label="Luồng (sắp có)">
-          <button className="chat-header__button" type="button" aria-label="Luồng" aria-disabled="true" onClick={() => toast("Luồng sẽ có ở đợt sau.", { tone: "info" })}>
+        <Tooltip label="Luồng">
+          <button className="chat-header__button" type="button" aria-label="Luồng" aria-pressed={threadOpen} onClick={onToggleThread}>
             <MessageSquareText size={18} strokeWidth={1.6} />
           </button>
         </Tooltip>

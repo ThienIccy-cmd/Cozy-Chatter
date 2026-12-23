@@ -74,6 +74,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     bans,
     addServer,
     leaveServer,
+    reorderServers,
     createChannel,
     updateServer,
     updateChannel,
@@ -85,7 +86,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
   // You, as the settings screens and sidebars show you: the mock profile plus what the account knows
   const me = { ...currentUser, email: user.email, bio: user.bio ?? currentUser.bio, avatarUrl: user.avatarUrl ?? null };
 
-  const realServers = servers.filter((server) => server.id !== "home");
+  const realServers = servers.filter((server) => server.id !== "home" && server.kind !== "folder");
   const currentServer = realServers.find((server) => server.id === activeServerId) ?? realServers[0] ?? null;
   const inHome = activeServerId === "home" || !currentServer;
 
@@ -497,6 +498,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
             activeId={activeServerId}
             onSelect={setActiveServerId}
             onAdd={() => setModal({ type: "createServer" })}
+            onReorder={reorderServers}
           />
           {inHome ? (
             <DmSidebar
