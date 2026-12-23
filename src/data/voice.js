@@ -1,4 +1,4 @@
-import { currentUser, users } from "./mock";
+import { currentUser, users } from "./session";
 
 // People who can appear in a voice room. Guests have no account in the member list.
 export const voicePeople = {

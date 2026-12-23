@@ -103,15 +103,19 @@ export default function FriendsPanel({
     });
   }, [friends, people, query, tab]);
 
-  const submitRequest = (event) => {
+  const submitRequest = async (event) => {
     event.preventDefault();
-    const error = onSendRequest(username);
-    if (error) {
-      setFeedback({ ok: false, text: error });
-      return;
+    try {
+      const error = await onSendRequest(username);
+      if (error) {
+        setFeedback({ ok: false, text: error });
+        return;
+      }
+      setFeedback({ ok: true, text: `Đã gửi lời mời tới ${username.trim().replace(/^@/, "")}.` });
+      setUsername("");
+    } catch (error) {
+      setFeedback({ ok: false, text: error.message });
     }
-    setFeedback({ ok: true, text: `Đã gửi lời mời tới ${username.trim().replace(/^@/, "")}.` });
-    setUsername("");
   };
 
   const focusAdd = () => {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CornerDownLeft, FileText, Plus, SendHorizontal, Smile, X } from "lucide-react";
-import { members, users } from "../../data/mock";
+import { members, users } from "../../data/session";
 import { useDismiss } from "../../hooks/useDismiss";
 import { ROLE_LABEL, ROLES } from "../../utils/roles";
 import ExpressionPicker from "./ExpressionPicker";

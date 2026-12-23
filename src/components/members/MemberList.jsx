@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { currentUser } from "../../data/mock";
+import { currentUser } from "../../data/session";
 import { useMembers } from "../../hooks/useMembers";
 import { canManage } from "../../utils/roles";
 import ConfirmDialog from "../common/ConfirmDialog";
@@ -76,8 +76,8 @@ const MemberRow = memo(function MemberRow({ member, selected, onSelect, onContex
   );
 });
 
-export default function MemberList() {
-  const { members, changeRole, kick, ban } = useMembers();
+export default function MemberList({ serverId }) {
+  const { members, changeRole, kick, ban } = useMembers(serverId);
 
   const [profile, setProfile] = useState(null); // { id, x, y }
   const [menu, setMenu] = useState(null); // { id, x, y }

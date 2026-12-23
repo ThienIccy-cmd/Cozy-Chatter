@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { Send } from "lucide-react";
-import { currentUser } from "../../data/mock";
+import { currentUser } from "../../data/session";
 import { useClampedPosition } from "../../hooks/useClampedPosition";
 import { useDismiss } from "../../hooks/useDismiss";
 import { ROLE_LABEL } from "../../utils/roles";

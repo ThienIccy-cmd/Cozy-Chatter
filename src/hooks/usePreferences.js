@@ -1,7 +1,5 @@
-import { useSyncExternalStore } from "react";
-
-const KEY = "cozy-prefs";
-const LEGACY_THEME_KEY = "app-theme";
+import { useEffect, useSyncExternalStore } from "react";
+import { requireSupabase } from "../lib/supabase";
 
 export const DEFAULT_PREFS = {
   theme: "light", // "light" | "dark"
@@ -13,19 +11,9 @@ export const DEFAULT_PREFS = {
   notifySound: true,
   language: "vi",
   micSensitivity: 60, // 0-100, used by the voice settings page
+  notifyMap: {},
+  glassOpacity: 0.55,
 };
-
-function load() {
-  let saved = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(KEY)) ?? {};
-    const legacy = localStorage.getItem(LEGACY_THEME_KEY);
-    if (!saved.theme && (legacy === "light" || legacy === "dark")) saved.theme = legacy;
-  } catch {
-    /* storage unavailable or corrupted: fall back to defaults */
-  }
-  return { ...DEFAULT_PREFS, ...saved };
-}
 
 const query = (text) => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(text) : null);
 
@@ -52,7 +40,7 @@ function apply(prefs) {
   root.style.setProperty("--chat-font-size", `${prefs.fontSize}px`);
 }
 
-let state = load();
+let state = DEFAULT_PREFS;
 const listeners = new Set();
 apply(state);
 
@@ -61,20 +49,65 @@ const subscribe = (listener) => {
   return () => listeners.delete(listener);
 };
 
-export function setPreferences(patch) {
+export async function setPreferences(patch) {
   state = { ...state, ...patch };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    localStorage.setItem(LEGACY_THEME_KEY, state.theme);
-  } catch {
-    /* ignore */
-  }
   apply(state);
   listeners.forEach((listener) => listener());
+
+  const supabase = requireSupabase();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return;
+  const dbPatch = {
+    theme: patch.theme,
+    saver: patch.saver,
+    reduce_motion: patch.reduceMotion,
+    font_size: patch.fontSize,
+    compact: patch.compact,
+    notify_desktop: patch.notifyDesktop,
+    notify_sound: patch.notifySound,
+    language: patch.language,
+    mic_sensitivity: patch.micSensitivity,
+    notify_map: patch.notifyMap,
+    glass_opacity: patch.glassOpacity,
+  };
+  Object.keys(dbPatch).forEach((key) => dbPatch[key] === undefined && delete dbPatch[key]);
+  const { error } = await supabase.from("preferences").update(dbPatch).eq("user_id", auth.user.id);
+  if (error) throw error;
 }
 
 // One shared store, so the title bar toggle and the settings page always agree
 export function usePreferences() {
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const supabase = requireSupabase();
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data, error } = await supabase.from("preferences").select("*").eq("user_id", auth.user.id).single();
+      if (error) throw error;
+      if (!active) return;
+      state = {
+        theme: data.theme,
+        saver: data.saver,
+        reduceMotion: data.reduce_motion,
+        fontSize: data.font_size,
+        compact: data.compact,
+        notifyDesktop: data.notify_desktop,
+        notifySound: data.notify_sound,
+        language: data.language,
+        micSensitivity: data.mic_sensitivity,
+        notifyMap: data.notify_map ?? {},
+        glassOpacity: Number(data.glass_opacity),
+      };
+      apply(state);
+      listeners.forEach((listener) => listener());
+    };
+    load().catch(console.error);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const prefs = useSyncExternalStore(subscribe, () => state);
   return [prefs, setPreferences];
 }

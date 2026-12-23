@@ -32,7 +32,7 @@ function stamp(timestamp) {
   return `${new Date(timestamp).toLocaleDateString("vi-VN")} ${time}`;
 }
 
-function Header({ conversation, user }) {
+function Header({ conversation, user, onCall }) {
   const isGroup = conversation.kind === "group";
 
   return (
@@ -52,16 +52,20 @@ function Header({ conversation, user }) {
 
       <div className="dm-header__actions">
         <div className="dm-header__buttons">
-          <Tooltip label="Gọi thoại">
-            <button type="button" aria-label="Gọi thoại">
-              <Phone size={14} strokeWidth={1.8} />
-            </button>
-          </Tooltip>
-          <Tooltip label="Gọi video">
-            <button type="button" aria-label="Gọi video">
-              <Video size={14} strokeWidth={1.8} />
-            </button>
-          </Tooltip>
+          {!isGroup && (
+            <>
+              <Tooltip label="Gọi thoại">
+                <button type="button" aria-label="Gọi thoại" onClick={() => onCall("voice")}>
+                  <Phone size={14} strokeWidth={1.8} />
+                </button>
+              </Tooltip>
+              <Tooltip label="Gọi video">
+                <button type="button" aria-label="Gọi video" onClick={() => onCall("video")}>
+                  <Video size={14} strokeWidth={1.8} />
+                </button>
+              </Tooltip>
+            </>
+          )}
           <Tooltip label="Tin đã ghim">
             <button type="button" aria-label="Tin đã ghim">
               <Pin size={14} strokeWidth={1.8} />
@@ -165,7 +169,7 @@ function DmComposer({ placeholder, onSend }) {
   );
 }
 
-export default function DmChat({ conversation, people, messages, onSend }) {
+export default function DmChat({ conversation, people, messages, onSend, onCall }) {
   const endRef = useRef(null);
   const user = conversation.kind === "dm" ? people[conversation.userId] : null;
   const title = conversation.kind === "group" ? conversation.name : user.name;
@@ -177,7 +181,7 @@ export default function DmChat({ conversation, people, messages, onSend }) {
 
   return (
     <section className="chat dm-chat" aria-label={`Tin nhắn với ${title}`}>
-      <Header conversation={conversation} user={user} />
+      <Header conversation={conversation} user={user} onCall={onCall} />
 
       <div className="dm-messages">
         {messages.map((message, index) => {

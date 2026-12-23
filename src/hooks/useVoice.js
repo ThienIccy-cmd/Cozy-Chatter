@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { currentUser } from "../data/mock";
+import { currentUser } from "../data/session";
 import { VOICE_SEED } from "../data/voice";
 
 const SPEAK_EVERY_MS = 2200;
@@ -18,12 +18,28 @@ export function useVoice() {
   const [speakingId, setSpeakingId] = useState(null);
   const [userSettings, setUserSettings] = useState({}); // id -> { volume, muted }
 
-  const join = useCallback((serverId, channel) => {
-    setSession({ serverId, channelId: channel.id, channelName: channel.name });
-    setOthers(VOICE_SEED.map((person) => ({ ...person })));
-    setSpeakingId("minh");
+  const resetCall = useCallback(() => {
+    setMuted(false);
+    setDeafened(false);
+    setCameraOn(false);
+    setSharing(null);
+    setSpeakingId(null);
     setUserSettings({});
   }, []);
+
+  const join = useCallback((serverId, channel) => {
+    resetCall();
+    setSession({ type: "server", serverId, channelId: channel.id, channelName: channel.name });
+    setOthers(VOICE_SEED.map((person) => ({ ...person })));
+    setSpeakingId("minh");
+  }, [resetCall]);
+
+  const joinDm = useCallback((dmId, userId, name, video = false) => {
+    resetCall();
+    setSession({ type: "dm", dmId, userId, channelName: name });
+    setOthers([{ id: userId, muted: false }]);
+    setCameraOn(video);
+  }, [resetCall]);
 
   const leave = useCallback(() => {
     setSession(null);
@@ -83,6 +99,7 @@ export function useVoice() {
     sharing,
     userSettings,
     join,
+    joinDm,
     leave,
     toggleMute,
     toggleDeafen,

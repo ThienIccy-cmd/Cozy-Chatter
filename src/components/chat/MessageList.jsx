@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Hash } from "lucide-react";
-import { currentUser } from "../../data/mock";
+import { currentUser } from "../../data/session";
 import { formatDay, GROUP_WINDOW, isSameDay } from "../../utils/time";
 import EmptyState from "../common/EmptyState";
 import { MessageSkeleton } from "../common/Skeleton";
