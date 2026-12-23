@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Bookmark, CircleAlert, Clock, Copy, CornerDownLeft, CornerUpLeft, Download, ExternalLink, FileText, Pencil, Pin, Play, SmilePlus, Trash2 } from "lucide-react";
-import { currentUser, users } from "../../data/mock";
+import { currentUser, users } from "../../data/session";
 import { formatTime } from "../../utils/time";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useOverlay } from "../../overlays/OverlayProvider";

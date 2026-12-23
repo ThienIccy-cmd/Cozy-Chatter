@@ -1,5 +1,5 @@
 import { Headphones, HeadphoneOff, Mic, MicOff, Settings } from "lucide-react";
-import { currentUser } from "../../data/mock";
+import { currentUser } from "../../data/session";
 import Avatar from "./Avatar";
 import Tooltip from "./Tooltip";
 import "./UserControlPanel.css";

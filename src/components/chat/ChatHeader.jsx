@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Bell, BellOff, Hash, MessageSquareText, Pin, Search, SearchX, Users } from "lucide-react";
-import { users } from "../../data/mock";
+import { users } from "../../data/session";
 import { formatTime } from "../../utils/time";
 import AnchoredPopover from "../common/AnchoredPopover";
 import Avatar from "../common/Avatar";

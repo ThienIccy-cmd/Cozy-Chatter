@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageSquare, Volume2, X } from "lucide-react";
-import { users } from "../../data/mock";
+import { users } from "../../data/session";
 import Avatar from "../common/Avatar";
 import MessageText from "../chat/MessageText";
 import "./NotificationStack.css";

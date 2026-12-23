@@ -1,33 +1,48 @@
-import { useCallback, useState } from "react";
-
-const KEY = "cozy-collapsed";
-
-function load() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY)) ?? {};
-  } catch {
-    return {};
-  }
-}
+import { useCallback, useEffect, useState } from "react";
+import { requireSupabase } from "../lib/supabase";
 
 // Which channel categories ("text" / "voice") are folded, remembered per server.
 export function useCollapsedCategories(serverId) {
-  const [all, setAll] = useState(load);
+  const [all, setAll] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      const supabase = requireSupabase();
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { data, error } = await supabase
+        .from("channel_categories")
+        .select("category, collapsed")
+        .eq("server_id", serverId)
+        .eq("user_id", auth.user.id);
+      if (error) throw error;
+      if (!active) return;
+      setAll(Object.fromEntries(data.map((item) => [item.category, item.collapsed])));
+    };
+    load().catch(console.error);
+    return () => {
+      active = false;
+    };
+  }, [serverId]);
 
   const toggle = useCallback(
-    (category) => {
-      setAll((current) => {
-        const next = { ...current, [serverId]: { ...current[serverId], [category]: !current[serverId]?.[category] } };
-        try {
-          localStorage.setItem(KEY, JSON.stringify(next));
-        } catch {
-          /* storage unavailable: it still works for this session */
-        }
-        return next;
+    async (category) => {
+      const next = !all[category];
+      setAll((current) => ({ ...current, [category]: next }));
+      const supabase = requireSupabase();
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) return;
+      const { error } = await supabase.from("channel_categories").upsert({
+        server_id: serverId,
+        user_id: auth.user.id,
+        category,
+        collapsed: next,
       });
+      if (error) throw error;
     },
-    [serverId],
+    [all, serverId],
   );
 
-  return [all[serverId] ?? {}, toggle];
+  return [all, toggle];
 }

@@ -1,92 +1,196 @@
-import { useCallback, useMemo, useState } from "react";
-import { currentUser } from "../data/mock";
-import {
-  initialConversations,
-  initialDmMessages,
-  initialFriends,
-  people,
-} from "../data/dm";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { currentUser, setSessionUsers } from "../data/session";
+import { requireSupabase } from "../lib/supabase";
 
-let counter = 0;
-const newId = (prefix) => `${prefix}-${Date.now()}-${counter++}`;
+const mapProfile = (row) => ({
+  id: row.id,
+  name: row.name,
+  initial: row.initial,
+  presence: row.presence,
+  activity: row.status,
+  avatarUrl: row.avatar_url,
+});
 
-// State for the "home" screens: friends list, DM list and DM messages.
-// Swap the setters for socket / API calls once a backend exists.
+const mapMessage = (row) => ({
+  id: row.id,
+  authorId: row.author_id,
+  text: row.text,
+  createdAt: new Date(row.created_at).getTime(),
+  type: row.type,
+  kind: row.kind,
+});
+
 export function useHome() {
-  const [friends, setFriends] = useState(initialFriends);
-  const [conversations, setConversations] = useState(initialConversations);
-  const [messages, setMessages] = useState(initialDmMessages);
-  const [activeDmId, setActiveDmId] = useState("dm-minh"); // null = friends screen
+  const [people, setPeople] = useState({});
+  const [friends, setFriends] = useState([]);
+  const [conversations, setConversations] = useState([]);
+  const [messages, setMessages] = useState({});
+  const [activeDmId, setActiveDmId] = useState(null);
+
+  const load = useCallback(async () => {
+    const supabase = requireSupabase();
+    const [{ data: profiles, error: profilesError }, { data: friendships, error: friendshipsError }] =
+      await Promise.all([
+        supabase.from("profiles").select("*"),
+        supabase.from("friendships").select("*"),
+      ]);
+    if (profilesError || friendshipsError) throw profilesError ?? friendshipsError;
+
+    const profileMap = Object.fromEntries(profiles.map((profile) => [profile.id, mapProfile(profile)]));
+    setPeople(profileMap);
+    setSessionUsers(profileMap);
+    setFriends(
+      friendships.map((friendship) => ({
+        userId: friendship.requester_id === currentUser.id ? friendship.addressee_id : friendship.requester_id,
+        relation: friendship.status,
+        direction: friendship.requester_id === currentUser.id ? "outgoing" : "incoming",
+      })),
+    );
+
+    const { data: membershipRows, error: membershipError } = await supabase
+      .from("conversation_members")
+      .select("conversation_id, conversations(*)")
+      .eq("user_id", currentUser.id);
+    if (membershipError) throw membershipError;
+    const conversationIds = membershipRows.map((item) => item.conversation_id);
+
+    if (conversationIds.length === 0) {
+      setConversations([]);
+      setMessages({});
+      setActiveDmId(null);
+      return;
+    }
+
+    const [{ data: memberRows, error: memberError }, { data: messageRows, error: messageError }] =
+      await Promise.all([
+        supabase.from("conversation_members").select("conversation_id,user_id").in("conversation_id", conversationIds),
+        supabase.from("messages").select("*").in("conversation_id", conversationIds).order("created_at"),
+      ]);
+    if (memberError || messageError) throw memberError ?? messageError;
+
+    const messageMap = Object.fromEntries(conversationIds.map((id) => [id, []]));
+    messageRows.forEach((row) => messageMap[row.conversation_id]?.push(mapMessage(row)));
+
+    const conversationList = membershipRows.map((item) => {
+      const row = item.conversations;
+      const members = memberRows.filter((member) => member.conversation_id === row.id);
+      const other = members.find((member) => member.user_id !== currentUser.id);
+      const last = messageMap[row.id]?.at(-1);
+      return {
+        id: row.id,
+        kind: row.kind,
+        name: row.name,
+        userId: row.kind === "dm" ? other?.user_id : undefined,
+        memberIds: row.kind === "group" ? members.map((member) => member.user_id) : undefined,
+        unread: false,
+        preview: last?.text ?? "",
+      };
+    });
+
+    setConversations(conversationList);
+    setMessages(messageMap);
+    setActiveDmId((current) => current ?? conversationList[0]?.id ?? null);
+  }, []);
+
+  useEffect(() => {
+    load().catch(console.error);
+    const supabase = requireSupabase();
+    const realtime = supabase
+      .channel("home-data")
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => load().catch(console.error))
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversation_members" }, () => load().catch(console.error))
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, () => load().catch(console.error))
+      .subscribe();
+    return () => supabase.removeChannel(realtime);
+  }, [load]);
 
   const openFriends = useCallback(() => setActiveDmId(null), []);
 
   const openDm = useCallback((id) => {
     setActiveDmId(id);
     setConversations((list) =>
-      list.map((c) => (c.id === id && c.unread ? { ...c, unread: false } : c)),
+      list.map((conversation) => conversation.id === id ? { ...conversation, unread: false } : conversation),
     );
   }, []);
 
-  // From the friends screen: reuse the existing DM or create one
-  const openDmWithUser = useCallback(
-    (userId) => {
-      const existing = conversations.find((c) => c.kind === "dm" && c.userId === userId);
-      if (existing) return openDm(existing.id);
+  const openDmWithUser = useCallback(async (userId) => {
+    const existing = conversations.find((conversation) => conversation.kind === "dm" && conversation.userId === userId);
+    if (existing) {
+      openDm(existing.id);
+      return;
+    }
+    const supabase = requireSupabase();
+    const { data, error } = await supabase.rpc("create_dm", { other_user: userId });
+    if (error) throw error;
+    await load();
+    openDm(data);
+  }, [conversations, load, openDm]);
 
-      const id = `dm-${userId}`;
-      setConversations((list) => [...list, { id, kind: "dm", userId, unread: false, preview: "" }]);
-      setMessages((all) => ({ ...all, [id]: [] }));
-      setActiveDmId(id);
-    },
-    [conversations, openDm],
-  );
-
-  const sendMessage = useCallback((dmId, text) => {
-    setMessages((all) => ({
-      ...all,
-      [dmId]: [
-        ...(all[dmId] ?? []),
-        { id: newId("d"), authorId: currentUser.id, text, createdAt: Date.now() },
-      ],
-    }));
+  const sendMessage = useCallback(async (dmId, text) => {
+    const supabase = requireSupabase();
+    const id = crypto.randomUUID();
+    const message = { id, authorId: currentUser.id, text, createdAt: Date.now() };
+    setMessages((all) => ({ ...all, [dmId]: [...(all[dmId] ?? []), message] }));
+    const { error } = await supabase.from("messages").insert({
+      id,
+      conversation_id: dmId,
+      author_id: currentUser.id,
+      text,
+    });
+    if (error) throw error;
   }, []);
 
-  const acceptRequest = useCallback((userId) => {
-    setFriends((list) =>
-      list.map((f) => (f.userId === userId ? { userId, relation: "friend" } : f)),
-    );
-  }, []);
+  const acceptRequest = useCallback(async (userId) => {
+    const supabase = requireSupabase();
+    const { error } = await supabase
+      .from("friendships")
+      .update({ status: "friend" })
+      .eq("requester_id", userId)
+      .eq("addressee_id", currentUser.id);
+    if (error) throw error;
+    await load();
+  }, [load]);
 
-  const removeRelation = useCallback((userId) => {
-    setFriends((list) => list.filter((f) => f.userId !== userId));
-  }, []);
+  const removeRelation = useCallback(async (userId) => {
+    const supabase = requireSupabase();
+    const { error } = await supabase
+      .from("friendships")
+      .delete()
+      .or(`and(requester_id.eq.${currentUser.id},addressee_id.eq.${userId}),and(requester_id.eq.${userId},addressee_id.eq.${currentUser.id})`);
+    if (error) throw error;
+    await load();
+  }, [load]);
 
-  // Returns an error string, or null when the request was sent
-  const sendRequest = useCallback(
-    (username) => {
-      const name = username.trim().replace(/^@/, "");
-      if (!name) return "Hãy nhập tên người dùng.";
+  const sendRequest = useCallback(async (username) => {
+    const name = username.trim().replace(/^@/, "");
+    if (!name) return "Hãy nhập tên người dùng.";
 
-      const match = Object.values(people).find(
-        (p) => p.id !== currentUser.id && p.name.toLowerCase() === name.toLowerCase(),
-      );
-      if (!match) return `Không tìm thấy người dùng "${name}".`;
+    const supabase = requireSupabase();
+    const { data: match, error: profileError } = await supabase
+      .from("profiles")
+      .select("id,name")
+      .ilike("name", name)
+      .neq("id", currentUser.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!match) return `Không tìm thấy người dùng "${name}".`;
 
-      const known = friends.find((f) => f.userId === match.id);
-      if (known?.relation === "friend") return `${match.name} đã là bạn bè của bạn.`;
-      if (known?.relation === "pending") return `Đã có lời mời với ${match.name}.`;
+    const known = friends.find((friend) => friend.userId === match.id);
+    if (known?.relation === "friend") return `${match.name} đã là bạn bè của bạn.`;
+    if (known?.relation === "pending") return `Đã có lời mời với ${match.name}.`;
 
-      setFriends((list) => [
-        ...list.filter((f) => f.userId !== match.id),
-        { userId: match.id, relation: "pending", direction: "outgoing" },
-      ]);
-      return null;
-    },
-    [friends],
-  );
+    const { error } = await supabase.from("friendships").insert({
+      requester_id: currentUser.id,
+      addressee_id: match.id,
+      status: "pending",
+    });
+    if (error) throw error;
+    await load();
+    return null;
+  }, [friends, load]);
 
   const pendingIncoming = useMemo(
-    () => friends.filter((f) => f.relation === "pending" && f.direction === "incoming").length,
+    () => friends.filter((friend) => friend.relation === "pending" && friend.direction === "incoming").length,
     [friends],
   );
 

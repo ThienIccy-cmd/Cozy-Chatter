@@ -107,7 +107,7 @@ const COPY = {
   },
 };
 
-export default function AuthScreen({ onAuth }) {
+export default function AuthScreen({ onAuth, onReset }) {
   const { toast } = useOverlay();
   const [mode, setMode] = useState("login");
   const [values, setValues] = useState({ name: "", email: "", password: "" });
@@ -138,27 +138,33 @@ export default function AuthScreen({ onAuth }) {
     if (Object.keys(found).length > 0) return;
 
     setBusy(true);
-    // No backend yet: pretend the request takes a moment, then accept any valid input.
-    await new Promise((resolve) => setTimeout(resolve, 700));
-
-    setLeaving(true);
-    await new Promise((resolve) => setTimeout(resolve, 260));
-
-    const email = values.email.trim();
-    const local = email.split("@")[0];
-    onAuth({
-      email,
-      name: mode === "register" ? values.name.trim() : local.charAt(0).toUpperCase() + local.slice(1),
-    });
+    try {
+      await onAuth({
+        mode,
+        email: values.email.trim(),
+        password: values.password,
+        name: values.name.trim(),
+      });
+      setLeaving(true);
+      await new Promise((resolve) => setTimeout(resolve, 260));
+    } catch (error) {
+      setErrors({ form: error.message });
+      setBusy(false);
+    }
   };
 
-  const forgotPassword = () => {
+  const forgotPassword = async () => {
     if (!EMAIL_RE.test(values.email.trim())) {
       setErrors({ email: "Nhập email của bạn trước, rồi bấm “Quên mật khẩu?” lần nữa." });
       document.getElementById("auth-email")?.focus();
       return;
     }
-    toast(`Nếu ${values.email.trim()} tồn tại, chúng tôi sẽ gửi hướng dẫn đặt lại mật khẩu.`, { tone: "info" });
+    try {
+      await onReset(values.email.trim());
+      toast(`Nếu ${values.email.trim()} tồn tại, chúng tôi sẽ gửi hướng dẫn đặt lại mật khẩu.`, { tone: "info" });
+    } catch (error) {
+      setErrors({ form: error.message });
+    }
   };
 
   return (
@@ -191,6 +197,8 @@ export default function AuthScreen({ onAuth }) {
                 </span>
                 <AnimatedTitle text={copy.title} />
               </div>
+
+              {errors.form && <p className="ui-error auth__error" role="alert">{errors.form}</p>}
 
               {mode === "register" && (
                 <AuthField

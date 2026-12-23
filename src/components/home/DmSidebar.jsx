@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Plus, Search, Users } from "lucide-react";
-import { currentUser } from "../../data/mock";
+import { currentUser } from "../../data/session";
 import Avatar from "../common/Avatar";
 import UserPanel from "../common/UserPanel";
 import "./DmSidebar.css";
