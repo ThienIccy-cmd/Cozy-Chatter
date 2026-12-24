@@ -30,7 +30,12 @@ import { useChatMessages } from "./hooks/useChatMessages";
 import { useConnection } from "./hooks/useConnection";
 import { useFirstLoad } from "./hooks/useFirstLoad";
 import { useMediaQuery } from "./hooks/useMediaQuery";
-import { usePreferences } from "./hooks/usePreferences";
+import {
+  UI_SCALE_MAX,
+  UI_SCALE_MIN,
+  UI_SCALE_STEP,
+  usePreferences,
+} from "./hooks/usePreferences";
 import { useHome } from "./hooks/useHome";
 import { useServers } from "./hooks/useServers";
 import { useVoice } from "./hooks/useVoice";
@@ -106,6 +111,21 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
   const loadingMessages = useFirstLoad(storeKey, 500);
 
   const [unread, setUnread] = useState({}); // storeKey -> { count, mentions }
+
+  useEffect(() => {
+    const handleScale = (event) => {
+      if (!event.ctrlKey || event.altKey || event.metaKey) return;
+      const direction = event.key === "+" || event.key === "=" ? 1 : event.key === "-" ? -1 : 0;
+      if (!direction) return;
+
+      event.preventDefault();
+      const next = Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, prefs.uiScale + direction * UI_SCALE_STEP));
+      setPreferences({ uiScale: next }).catch(console.error);
+    };
+
+    window.addEventListener("keydown", handleScale);
+    return () => window.removeEventListener("keydown", handleScale);
+  }, [prefs.uiScale, setPreferences]);
   // Per channel: "all" | "mentions" | "none". Falls back to the server's default, then to "all".
   const notifyMap = prefs.notifyMap;
   const notifyFor = useCallback(
@@ -311,19 +331,27 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     toast(`Đã tạo kênh ${channel.kind === "text" ? "#" : ""}${channel.name}`);
   };
 
-  const joinVoice = (channel) => {
-    if (voice.session?.channelId !== channel.id) {
-      voice.join(currentServer.id, channel);
-      toast(`Đã tham gia ${channel.name}`);
+  const joinVoice = async (channel) => {
+    try {
+      if (voice.session?.channelId !== channel.id) {
+        await voice.join(currentServer.id, channel);
+        toast(`Đã tham gia ${channel.name}`);
+      }
+      setVoiceOpen(true);
+    } catch (error) {
+      toast(error.message, { tone: "info" });
     }
-    setVoiceOpen(true);
   };
 
-  const startDmCall = (kind) => {
-    const user = home.people[activeDm.userId];
-    voice.joinDm(activeDm.id, user.id, user.name, kind === "video");
-    setVoiceOpen(true);
-    toast(kind === "video" ? `Đã bắt đầu gọi video với ${user.name}` : `Đã bắt đầu gọi thoại với ${user.name}`);
+  const startDmCall = async (kind) => {
+    try {
+      const user = home.people[activeDm.userId];
+      await voice.joinDm(activeDm.id, user.id, user.name, kind === "video");
+      setVoiceOpen(true);
+      toast(kind === "video" ? `Đã bắt đầu gọi video với ${user.name}` : `Đã bắt đầu gọi thoại với ${user.name}`);
+    } catch (error) {
+      toast(error.message, { tone: "info" });
+    }
   };
 
   const leaveVoice = () => {
@@ -343,6 +371,14 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     voice.toggleDeafen();
   };
 
+  const toggleCamera = async () => {
+    try {
+      await voice.toggleCamera();
+    } catch (error) {
+      toast(error.message, { tone: "info" });
+    }
+  };
+
   const toggleShare = () => {
     if (voice.sharing) {
       voice.stopShare();
@@ -352,10 +388,14 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     }
   };
 
-  const handleStartShare = (options) => {
-    voice.startShare(options);
-    setModal(null);
-    toast("Bắt đầu phát trực tiếp");
+  const handleStartShare = async (options) => {
+    try {
+      await voice.startShare(options);
+      setModal(null);
+      toast("Bắt đầu phát trực tiếp");
+    } catch (error) {
+      toast(error.message, { tone: "info" });
+    }
   };
 
   // Ctrl+M toggles the mic from anywhere in the app
@@ -479,11 +519,6 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
               voiceSelfId={currentUser.id}
               onJoinVoice={joinVoice}
               onLeaveVoice={leaveVoice}
-              muted={voice.selfMuted}
-              deafened={voice.deafened}
-              onToggleMute={toggleMute}
-              onToggleDeafen={toggleDeafen}
-              onSettings={() => toast("Cài đặt người dùng sẽ sớm có mặt.", { tone: "info" })}
             />
           )}
         </div>
@@ -504,7 +539,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
               onChangeNotify={(level) => setNotify(storeKey, level)}
             />
           )}
-          {!compact && membersOpen && <MemberList serverId={currentServer.id} />}
+          {currentServer && !compact && membersOpen && <MemberList serverId={currentServer.id} />}
         </div>
 
         {compact && drawer === "members" && !inHome && !showVoice && (
@@ -526,9 +561,14 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
             cameraOn={voice.cameraOn}
             sharing={voice.sharing}
             userSettings={voice.userSettings}
+            localStream={voice.localStream}
+            remoteStreams={voice.remoteStreams}
+            screenStream={voice.screenStream}
+            outputDevice={voice.outputDevice}
+            error={voice.error}
             onToggleMute={toggleMute}
             onToggleDeafen={toggleDeafen}
-            onToggleCamera={voice.toggleCamera}
+            onToggleCamera={toggleCamera}
             onShare={toggleShare}
             onLeave={leaveVoice}
             onChat={
@@ -668,7 +708,21 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
 }
 
 function Root() {
-  const { user, loading, signIn, signOut, updateProfile, resetPassword } = useAuth();
+  const { toast } = useOverlay();
+  const {
+    user,
+    loading,
+    verificationSucceeded,
+    verificationError,
+    signIn,
+    signOut,
+    updateProfile,
+    resetPassword,
+  } = useAuth();
+  useEffect(() => {
+    if (verificationSucceeded) toast("Xác minh email thành công.");
+    else if (verificationError) toast(verificationError, { tone: "info" });
+  }, [verificationSucceeded, verificationError, toast]);
   if (loading) return null;
   return user ? (
     <Workspace user={user} onSignOut={signOut} onUpdateProfile={updateProfile} />

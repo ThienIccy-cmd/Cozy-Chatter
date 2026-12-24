@@ -403,31 +403,6 @@
   cursor: default;
 }
 
-.auth__google {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 38px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #374151;
-  font: 500 13px/1 var(--font);
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
-.auth__google:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
-  transform: translate3d(0, -1px, 0);
-}
-
-.auth__google:active {
-  transform: scale(0.98);
-}
-
 .auth__switch {
   margin: 2px 0 0;
   color: #6b7280;
@@ -559,9 +534,7 @@
   }
 
   .auth__submit:hover:not(:disabled),
-  .auth__submit:active:not(:disabled),
-  .auth__google:hover,
-  .auth__google:active {
+  .auth__submit:active:not(:disabled) {
     transform: none;
   }
 }
@@ -603,9 +576,7 @@
   }
 
   .auth__submit:hover:not(:disabled),
-  .auth__submit:active:not(:disabled),
-  .auth__google:hover,
-  .auth__google:active {
+  .auth__submit:active:not(:disabled) {
     transform: none;
   }
 }

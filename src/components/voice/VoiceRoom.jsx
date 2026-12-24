@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Headphones,
   HeadphoneOff,
@@ -22,10 +22,41 @@ import "./voice.css";
 
 const columnsFor = (count) => (count <= 1 ? 1 : count <= 4 ? 2 : 3);
 
-function Tile({ tile, speaking, settings, cameraOn, onOpenVolume }) {
+function Media({ stream, muted, volume = 1, outputDevice, className = "tile__media" }) {
+  const mediaRef = useRef(null);
+
+  useEffect(() => {
+    const media = mediaRef.current;
+    if (!media) return undefined;
+    media.srcObject = stream;
+    media.volume = muted ? 0 : volume / 100;
+    if (media.setSinkId) {
+      void media.setSinkId(outputDevice || "").catch((error) => {
+        console.error("Không chọn được thiết bị đầu ra:", error);
+      });
+    }
+    return () => {
+      media.srcObject = null;
+    };
+  }, [stream, muted, outputDevice, volume]);
+
+  return (
+    <video
+      ref={mediaRef}
+      className={className}
+      autoPlay
+      muted={muted}
+      playsInline
+      aria-hidden="true"
+    />
+  );
+}
+
+function Tile({ tile, speaking, settings, cameraOn, deafened, stream, outputDevice, onOpenVolume }) {
   const { person, participant } = tile;
   const isScreen = tile.kind === "screen";
   const localMuted = settings?.muted;
+  const hasVideo = stream?.getVideoTracks().some((track) => track.enabled);
 
   const openAt = (event) => {
     if (participant?.self || isScreen) return;
@@ -56,15 +87,36 @@ function Tile({ tile, speaking, settings, cameraOn, onOpenVolume }) {
     >
       {isScreen ? (
         <>
-          <div className="tile__screen" aria-hidden="true">
-            <Monitor size={24} strokeWidth={1.5} />
-          </div>
+          {hasVideo ? (
+            <Media stream={stream} muted />
+          ) : (
+            <div className="tile__screen" aria-hidden="true">
+              <Monitor size={24} strokeWidth={1.5} />
+            </div>
+          )}
           <span className="tile__live">TRỰC TIẾP</span>
           <span className="tile__tag">{label}</span>
         </>
       ) : (
         <>
-          <Avatar user={person} size={64} status={false} />
+          {hasVideo ? (
+            <Media
+              stream={stream}
+              muted={participant.self || deafened || localMuted}
+              volume={settings?.volume ?? 100}
+              outputDevice={participant.self ? "" : outputDevice}
+            />
+          ) : stream && !participant.self ? (
+            <Media
+              stream={stream}
+              muted={deafened || localMuted}
+              volume={settings?.volume ?? 100}
+              outputDevice={outputDevice}
+              className="tile__audio"
+            />
+          ) : (
+            <Avatar user={person} size={64} status={false} />
+          )}
           <span className="tile__tag">
             <span>{label}</span>
             {participant.muted ? (
@@ -108,6 +160,11 @@ export default function VoiceRoom({
   cameraOn,
   sharing,
   userSettings,
+  localStream,
+  remoteStreams,
+  screenStream,
+  outputDevice,
+  error,
   onToggleMute,
   onToggleDeafen,
   onToggleCamera,
@@ -124,8 +181,14 @@ export default function VoiceRoom({
   const tiles = participants.map((participant) => {
     const person = findVoicePerson(participant.id);
     return participant.self && sharing
-      ? { key: `screen-${participant.id}`, kind: "screen", person, participant }
-      : { key: participant.id, kind: "user", person, participant };
+      ? { key: `screen-${participant.id}`, kind: "screen", person, participant, stream: screenStream }
+      : {
+        key: participant.id,
+        kind: "user",
+        person,
+        participant,
+        stream: participant.self ? localStream : remoteStreams[participant.id],
+      };
   });
 
   // Spotlight layout: the screen share (or the current speaker) goes first and big
@@ -178,10 +241,15 @@ export default function VoiceRoom({
             speaking={tile.kind === "user" && tile.participant.id === speakingId && !tile.participant.muted}
             settings={userSettings[tile.participant.id]}
             cameraOn={cameraOn}
+            deafened={deafened}
+            stream={tile.stream}
+            outputDevice={outputDevice}
             onOpenVolume={(person, x, y) => setPopover({ person, x, y })}
           />
         ))}
       </div>
+
+      {error && <div className="voice__error" role="status">{error}</div>}
 
       <div className="voice__controls">
         <div className="voice__bar" role="toolbar" aria-label="Điều khiển cuộc gọi">
