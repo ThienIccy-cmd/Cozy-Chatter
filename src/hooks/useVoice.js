@@ -17,6 +17,8 @@ export function useVoice() {
   const [userSettings, setUserSettings] = useState({});
   const [localStream, setLocalStream] = useState(null);
   const [remoteStreams, setRemoteStreams] = useState({});
+  const [remoteScreenStreams, setRemoteScreenStreams] = useState({});
+  const [remoteScreenSharingIds, setRemoteScreenSharingIds] = useState([]);
   const [screenStream, setScreenStream] = useState(null);
   const [error, setError] = useState(null);
 
@@ -26,8 +28,11 @@ export function useVoice() {
   const peersRef = useRef(new Map());
   const pendingCandidatesRef = useRef(new Map());
   const remoteStreamsRef = useRef(new Map());
+  const remoteScreenStreamsRef = useRef(new Map());
+  const remoteScreenSharingIdsRef = useRef(new Set());
   const audioContextRef = useRef(null);
   const analysersRef = useRef(new Map());
+  const screenDiagnosticRef = useRef(null);
 
   const connectAnalyser = useCallback((id, stream) => {
     if (!stream?.getAudioTracks().length) return;
@@ -56,19 +61,32 @@ export function useVoice() {
     connectAnalyser(id, stream);
   }, [connectAnalyser]);
 
+  const removeRemoteScreenStream = useCallback((id) => {
+    remoteScreenStreamsRef.current.delete(id);
+    remoteScreenSharingIdsRef.current.delete(id);
+    setRemoteScreenStreams(Object.fromEntries(remoteScreenStreamsRef.current));
+    setRemoteScreenSharingIds([...remoteScreenSharingIdsRef.current]);
+  }, []);
+
+  const setRemoteScreenStream = useCallback((id, stream) => {
+    remoteScreenStreamsRef.current.set(id, stream);
+    setRemoteScreenStreams(Object.fromEntries(remoteScreenStreamsRef.current));
+  }, []);
+
   const removePeer = useCallback((id) => {
     const peer = peersRef.current.get(id);
     peersRef.current.delete(id);
     peer?.close();
     pendingCandidatesRef.current.delete(id);
     remoteStreamsRef.current.delete(id);
+    removeRemoteScreenStream(id);
     setRemoteStreams(Object.fromEntries(remoteStreamsRef.current));
     setOthers((all) => all.filter((person) => person.id !== id));
 
     const analyser = analysersRef.current.get(id);
     analyser?.source.disconnect();
     analysersRef.current.delete(id);
-  }, []);
+  }, [removeRemoteScreenStream]);
 
   const cleanupCall = useCallback(() => {
     if (channelRef.current && supabase) {
@@ -80,11 +98,15 @@ export function useVoice() {
     peersRef.current.clear();
     pendingCandidatesRef.current.clear();
     remoteStreamsRef.current.clear();
+    remoteScreenStreamsRef.current.clear();
+    remoteScreenSharingIdsRef.current.clear();
 
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     screenStreamRef.current?.getTracks().forEach((track) => track.stop());
     screenStreamRef.current = null;
+    clearInterval(screenDiagnosticRef.current);
+    screenDiagnosticRef.current = null;
 
     analysersRef.current.forEach(({ source }) => source.disconnect());
     analysersRef.current.clear();
@@ -103,6 +125,8 @@ export function useVoice() {
     setUserSettings({});
     setLocalStream(null);
     setRemoteStreams({});
+    setRemoteScreenStreams({});
+    setRemoteScreenSharingIds([]);
     setScreenStream(null);
     setError(null);
   }, []);
@@ -155,6 +179,9 @@ export function useVoice() {
     streamRef.current?.getTracks().forEach((track) => {
       peer.addTrack(track, streamRef.current);
     });
+    screenStreamRef.current?.getTracks().forEach((track) => {
+      peer.addTrack(track, screenStreamRef.current);
+    });
 
     peer.onicecandidate = ({ candidate }) => {
       if (candidate) {
@@ -169,7 +196,13 @@ export function useVoice() {
 
     peer.ontrack = ({ streams, track }) => {
       const stream = streams[0] ?? new MediaStream([track]);
-      setRemoteStream(remoteId, stream);
+      const isScreen = remoteScreenSharingIdsRef.current.has(remoteId) || track.contentHint === "detail";
+      if (isScreen) {
+        setRemoteScreenStream(remoteId, stream);
+        track.onended = () => removeRemoteScreenStream(remoteId);
+      } else {
+        setRemoteStream(remoteId, stream);
+      }
     };
 
     peer.onnegotiationneeded = () => {
@@ -184,9 +217,19 @@ export function useVoice() {
     };
 
     return peer;
-  }, [negotiate, removePeer, sendSignal, setRemoteStream]);
+  }, [negotiate, removePeer, removeRemoteScreenStream, sendSignal, setRemoteScreenStream, setRemoteStream]);
 
   const handleSignal = useCallback(async (payload) => {
+    if (payload.to && payload.to !== currentUser.id) return;
+    if (payload.type === "screen-start" && payload.from !== currentUser.id) {
+      remoteScreenSharingIdsRef.current.add(payload.from);
+      setRemoteScreenSharingIds([...remoteScreenSharingIdsRef.current]);
+      return;
+    }
+    if (payload.type === "screen-stop" && payload.from !== currentUser.id) {
+      removeRemoteScreenStream(payload.from);
+      return;
+    }
     if (payload.to !== currentUser.id) return;
 
     let peer;
@@ -221,7 +264,7 @@ export function useVoice() {
     } catch (signalError) {
       setError(signalError.message);
     }
-  }, [createPeer, sendSignal]);
+  }, [createPeer, removeRemoteScreenStream, sendSignal]);
 
   const createOffer = useCallback(async (remoteId) => {
     try {
@@ -243,8 +286,11 @@ export function useVoice() {
       if (currentUser.id > id) {
         void createOffer(id);
       }
+      if (screenStreamRef.current) {
+        void sendSignal({ from: currentUser.id, to: id, type: "screen-start" });
+      }
     });
-  }, [createOffer]);
+  }, [createOffer, sendSignal]);
 
   const joinRoom = useCallback(async (nextSession, video) => {
     cleanupCall();
@@ -420,45 +466,75 @@ export function useVoice() {
   }, [cameraOn]);
 
   const stopShare = useCallback(() => {
-    const track = screenStreamRef.current?.getVideoTracks()[0];
-    if (track) {
+    const stream = screenStreamRef.current;
+    if (!stream) return;
+
+    void sendSignal({ from: currentUser.id, type: "screen-stop" });
+    stream.getTracks().forEach((track) => {
       peersRef.current.forEach((peer) => {
         peer.getSenders()
           .filter((sender) => sender.track === track)
           .forEach((sender) => peer.removeTrack(sender));
       });
       track.stop();
-    }
+    });
     screenStreamRef.current = null;
+    clearInterval(screenDiagnosticRef.current);
+    screenDiagnosticRef.current = null;
     setScreenStream(null);
     setSharing(null);
-  }, []);
+  }, [sendSignal]);
 
-  const startShare = useCallback(async (options) => {
+  const startShare = useCallback(async () => {
     if (!navigator.mediaDevices?.getDisplayMedia) {
       throw new Error("Trình duyệt không hỗ trợ chia sẻ màn hình.");
     }
     stopShare();
-    const stream = await navigator.mediaDevices.getDisplayMedia({
+    const constraints = {
       video: {
-        frameRate: options.fps,
-        width: { ideal: options.quality === "1080p" ? 1920 : 1280 },
-        height: { ideal: options.quality === "1080p" ? 1080 : 720 },
+        frameRate: { ideal: 60, max: 60 },
+        width: { max: 1920 },
+        height: { max: 1080 },
       },
-      audio: false,
-    });
+      audio: true,
+    };
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia(constraints);
+    } catch (captureError) {
+      if (captureError.name !== "NotSupportedError" && captureError.name !== "TypeError") {
+        throw captureError;
+      }
+      stream = await navigator.mediaDevices.getDisplayMedia({ ...constraints, audio: false });
+    }
     const track = stream.getVideoTracks()[0];
     if (!track) {
       stream.getTracks().forEach((item) => item.stop());
       throw new Error("Không thể bắt đầu chia sẻ màn hình.");
     }
+    const logCapture = () => {
+      const settings = track.getSettings();
+      console.info("[screen-share:capture]", {
+        width: settings.width,
+        height: settings.height,
+        displaySurface: settings.displaySurface,
+        frameRate: settings.frameRate,
+      });
+    };
+    logCapture();
+    clearInterval(screenDiagnosticRef.current);
+    screenDiagnosticRef.current = setInterval(logCapture, 1000);
 
     screenStreamRef.current = stream;
+    track.contentHint = "detail";
     setScreenStream(stream);
-    setSharing(options);
-    peersRef.current.forEach((peer) => peer.addTrack(track, stream));
-    track.onended = stopShare;
-  }, [stopShare]);
+    setSharing({ hasAudio: stream.getAudioTracks().length > 0 });
+    await sendSignal({ from: currentUser.id, type: "screen-start" });
+    stream.getTracks().forEach((item) => {
+      peersRef.current.forEach((peer) => peer.addTrack(item, stream));
+      item.onended = stopShare;
+    });
+  }, [sendSignal, stopShare]);
 
   const setUserVolume = useCallback((id, volume) => {
     setUserSettings((all) => ({
@@ -486,6 +562,13 @@ export function useVoice() {
     return [...others.slice(0, 1), self, ...others.slice(1)];
   }, [session, others, selfMuted]);
 
+  const screenSharingIds = useMemo(
+    () => sharing
+      ? [currentUser.id, ...remoteScreenSharingIds.filter((id) => id !== currentUser.id)]
+      : remoteScreenSharingIds,
+    [remoteScreenSharingIds, sharing],
+  );
+
   return {
     session,
     participants,
@@ -498,7 +581,10 @@ export function useVoice() {
     userSettings,
     localStream,
     remoteStreams,
+    remoteScreenStreams,
+    screenSharingIds,
     screenStream,
+    supportsScreenShare: Boolean(navigator.mediaDevices?.getDisplayMedia),
     error,
     outputDevice: prefs.outputDevice,
     join,

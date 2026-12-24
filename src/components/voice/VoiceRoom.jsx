@@ -3,6 +3,7 @@ import {
   Headphones,
   HeadphoneOff,
   LayoutGrid,
+  Maximize2,
   Mic,
   MicOff,
   Monitor,
@@ -22,7 +23,7 @@ import "./voice.css";
 
 const columnsFor = (count) => (count <= 1 ? 1 : count <= 4 ? 2 : 3);
 
-function Media({ stream, muted, volume = 1, outputDevice, className = "tile__media" }) {
+function Media({ stream, muted, volume = 1, outputDevice, className = "tile__media", diagnose = false }) {
   const mediaRef = useRef(null);
 
   useEffect(() => {
@@ -35,10 +36,27 @@ function Media({ stream, muted, volume = 1, outputDevice, className = "tile__med
         console.error("Không chọn được thiết bị đầu ra:", error);
       });
     }
+    const logView = () => {
+      if (!diagnose) return;
+      console.info("[screen-share:view]", {
+        videoWidth: media.videoWidth,
+        videoHeight: media.videoHeight,
+        clientWidth: media.clientWidth,
+        clientHeight: media.clientHeight,
+      });
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(logView);
+    media.addEventListener("loadedmetadata", logView);
+    media.addEventListener("resize", logView);
+    observer?.observe(media);
+    logView();
     return () => {
+      observer?.disconnect();
+      media.removeEventListener("loadedmetadata", logView);
+      media.removeEventListener("resize", logView);
       media.srcObject = null;
     };
-  }, [stream, muted, outputDevice, volume]);
+  }, [stream, muted, outputDevice, volume, diagnose]);
 
   return (
     <video
@@ -52,11 +70,23 @@ function Media({ stream, muted, volume = 1, outputDevice, className = "tile__med
   );
 }
 
-function Tile({ tile, speaking, settings, cameraOn, deafened, stream, outputDevice, onOpenVolume }) {
+function Tile({ tile, speaking, settings, screenSettings, cameraOn, deafened, stream, outputDevice, onOpenVolume, onOpenScreenVolume }) {
+  const tileRef = useRef(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const { person, participant } = tile;
   const isScreen = tile.kind === "screen";
   const localMuted = settings?.muted;
+  const screenMuted = screenSettings?.muted;
   const hasVideo = stream?.getVideoTracks().some((track) => track.enabled);
+  const canFullscreen = typeof document !== "undefined" && document.fullscreenEnabled;
+
+  useEffect(() => {
+    if (!canFullscreen) return undefined;
+    const syncFullscreen = () => setFullscreen(document.fullscreenElement === tileRef.current);
+    syncFullscreen();
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, [canFullscreen]);
 
   const openAt = (event) => {
     if (participant?.self || isScreen) return;
@@ -74,9 +104,21 @@ function Tile({ tile, speaking, settings, cameraOn, deafened, stream, outputDevi
   };
 
   const label = isScreen ? `${person.name} (Màn hình)` : person.name;
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement === tileRef.current) {
+        await document.exitFullscreen();
+      } else if (tileRef.current) {
+        await tileRef.current.requestFullscreen();
+      }
+    } catch (error) {
+      console.error("Không phóng toàn màn hình được:", error);
+    }
+  };
 
   return (
     <div
+      ref={tileRef}
       className="tile"
       data-speaking={speaking || undefined}
       data-kind={tile.kind}
@@ -88,14 +130,42 @@ function Tile({ tile, speaking, settings, cameraOn, deafened, stream, outputDevi
       {isScreen ? (
         <>
           {hasVideo ? (
-            <Media stream={stream} muted />
+            <Media
+              stream={stream}
+              muted={participant.self || deafened || screenMuted}
+              volume={screenSettings?.volume ?? 100}
+              outputDevice={participant.self ? "" : outputDevice}
+              diagnose
+            />
           ) : (
             <div className="tile__screen" aria-hidden="true">
               <Monitor size={24} strokeWidth={1.5} />
             </div>
           )}
-          <span className="tile__live">TRỰC TIẾP</span>
-          <span className="tile__tag">{label}</span>
+          <span className="tile__tag">
+            <span>{person.name}</span>
+            <span className="tile__live">LIVE</span>
+          </span>
+          <div className="tile__actions">
+            <button
+              className="tile__action"
+              type="button"
+              aria-label="Điều chỉnh âm lượng stream"
+              onClick={onOpenScreenVolume}
+            >
+              <Volume2 size={16} strokeWidth={1.8} />
+            </button>
+            {canFullscreen && (
+              <button
+                className="tile__action"
+                type="button"
+                aria-label={fullscreen ? "Thoát toàn màn hình" : "Phóng toàn màn hình"}
+                onClick={toggleFullscreen}
+              >
+                <Maximize2 size={16} strokeWidth={1.8} />
+              </button>
+            )}
+          </div>
         </>
       ) : (
         <>
@@ -162,7 +232,10 @@ export default function VoiceRoom({
   userSettings,
   localStream,
   remoteStreams,
+  remoteScreenStreams,
+  screenSharingIds,
   screenStream,
+  supportsScreenShare,
   outputDevice,
   error,
   onToggleMute,
@@ -175,26 +248,38 @@ export default function VoiceRoom({
   onUserLocalMute,
 }) {
   const [spotlight, setSpotlight] = useState(false);
+  const [grid, setGrid] = useState(false);
   const [popover, setPopover] = useState(null); // { person, x, y }
+  const [screenSettings, setScreenSettings] = useState({});
 
-  // The self tile turns into the screen tile while you present
-  const tiles = participants.map((participant) => {
+  const userTiles = participants.map((participant) => {
     const person = findVoicePerson(participant.id);
-    return participant.self && sharing
-      ? { key: `screen-${participant.id}`, kind: "screen", person, participant, stream: screenStream }
-      : {
-        key: participant.id,
-        kind: "user",
-        person,
-        participant,
-        stream: participant.self ? localStream : remoteStreams[participant.id],
-      };
+    return {
+      key: participant.id,
+      kind: "user",
+      person,
+      participant,
+      stream: participant.self ? localStream : remoteStreams[participant.id],
+    };
   });
+  const screenTiles = screenSharingIds.map((id) => {
+    const participant = participants.find((item) => item.id === id);
+    return {
+      key: `screen-${id}`,
+      kind: "screen",
+      person: findVoicePerson(id),
+      participant,
+      stream: participant?.self ? screenStream : remoteScreenStreams[id],
+    };
+  });
+  const tiles = [...userTiles, ...screenTiles];
+  const hasScreen = screenTiles.length > 0;
+  const spotlightActive = hasScreen ? !grid : spotlight;
 
   // Spotlight layout: the screen share (or the current speaker) goes first and big
   const featured = tiles.find((tile) => tile.kind === "screen") ?? tiles.find((tile) => tile.participant.id === speakingId);
-  const ordered = spotlight && featured ? [featured, ...tiles.filter((tile) => tile !== featured)] : tiles;
-  const columns = spotlight ? Math.max(ordered.length - 1, 1) : columnsFor(ordered.length);
+  const ordered = spotlightActive && featured ? [featured, ...tiles.filter((tile) => tile !== featured)] : tiles;
+  const columns = spotlightActive ? Math.max(ordered.length - 1, 1) : columnsFor(ordered.length);
 
   const MicIcon = muted || deafened ? MicOff : Mic;
   const HeadphoneIcon = deafened ? HeadphoneOff : Headphones;
@@ -210,13 +295,21 @@ export default function VoiceRoom({
         </div>
 
         <div className="voice__tools">
-          <Tooltip label={spotlight ? "Xem dạng lưới" : "Tập trung người đang nói"}>
+          <Tooltip label={
+            hasScreen
+              ? grid ? "Xem màn hình lớn" : "Xem dạng lưới"
+              : spotlight ? "Xem dạng lưới" : "Tập trung người đang nói"
+          }>
             <button
               className="voice__tool"
               type="button"
-              aria-label={spotlight ? "Xem dạng lưới" : "Tập trung người đang nói"}
-              aria-pressed={spotlight}
-              onClick={() => setSpotlight((value) => !value)}
+              aria-label={
+                hasScreen
+                  ? grid ? "Xem màn hình lớn" : "Xem dạng lưới"
+                  : spotlight ? "Xem dạng lưới" : "Tập trung người đang nói"
+              }
+              aria-pressed={spotlightActive}
+              onClick={() => hasScreen ? setGrid((value) => !value) : setSpotlight((value) => !value)}
             >
               <LayoutGrid size={14} strokeWidth={1.8} />
             </button>
@@ -231,7 +324,7 @@ export default function VoiceRoom({
 
       <div
         className="voice__stage"
-        data-layout={spotlight ? "spotlight" : "grid"}
+        data-layout={spotlightActive ? "spotlight" : "grid"}
         style={{ "--cols": columns }}
       >
         {ordered.map((tile) => (
@@ -240,11 +333,18 @@ export default function VoiceRoom({
             tile={tile}
             speaking={tile.kind === "user" && tile.participant.id === speakingId && !tile.participant.muted}
             settings={userSettings[tile.participant.id]}
+            screenSettings={screenSettings[tile.participant.id]}
             cameraOn={cameraOn}
             deafened={deafened}
             stream={tile.stream}
             outputDevice={outputDevice}
             onOpenVolume={(person, x, y) => setPopover({ person, x, y })}
+            onOpenScreenVolume={(event) => setPopover({
+              person: tile.person,
+              x: event.clientX,
+              y: event.clientY,
+              screen: true,
+            })}
           />
         ))}
       </div>
@@ -262,9 +362,11 @@ export default function VoiceRoom({
           <ControlButton label={cameraOn ? "Tắt camera" : "Bật camera"} pressed={cameraOn} onClick={onToggleCamera}>
             <CameraIcon size={18} strokeWidth={1.8} />
           </ControlButton>
-          <ControlButton label={sharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"} pressed={Boolean(sharing)} onClick={onShare}>
-            <MonitorUp size={18} strokeWidth={1.8} />
-          </ControlButton>
+          {supportsScreenShare && (
+            <ControlButton label={sharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"} pressed={Boolean(sharing)} onClick={onShare}>
+              <MonitorUp size={18} strokeWidth={1.8} />
+            </ControlButton>
+          )}
           <ControlButton label="Rời cuộc gọi" danger onClick={onLeave}>
             <PhoneOff size={18} strokeWidth={1.8} />
           </ControlButton>
@@ -276,11 +378,30 @@ export default function VoiceRoom({
           user={popover.person}
           x={popover.x}
           y={popover.y}
-          volume={userSettings[popover.person.id]?.volume ?? 100}
-          localMuted={userSettings[popover.person.id]?.muted ?? false}
-          onVolume={(volume) => onUserVolume(popover.person.id, volume)}
-          onToggleMute={() => onUserLocalMute(popover.person.id)}
+          volume={popover.screen
+            ? screenSettings[popover.person.id]?.volume ?? 100
+            : userSettings[popover.person.id]?.volume ?? 100}
+          localMuted={popover.screen
+            ? screenSettings[popover.person.id]?.muted ?? false
+            : userSettings[popover.person.id]?.muted ?? false}
+          onVolume={(volume) => popover.screen
+            ? setScreenSettings((all) => ({
+              ...all,
+              [popover.person.id]: { volume: 100, muted: false, ...all[popover.person.id], volume },
+            }))
+            : onUserVolume(popover.person.id, volume)}
+          onToggleMute={() => popover.screen
+            ? setScreenSettings((all) => {
+              const current = { volume: 100, muted: false, ...all[popover.person.id] };
+              return {
+                ...all,
+                [popover.person.id]: { ...current, muted: !current.muted },
+              };
+            })
+            : onUserLocalMute(popover.person.id)}
           onClose={() => setPopover(null)}
+          title={popover.screen ? "Âm lượng stream" : undefined}
+          muteLabel={popover.screen ? "Tắt tiếng stream" : undefined}
         />
       )}
     </section>

@@ -75,7 +75,8 @@ function ContextMenuLayer({ menu, onClose }) {
           <button
             className="menu__item"
             type="button"
-            role="menuitem"
+            role={item.checked !== undefined ? "menuitemcheckbox" : "menuitem"}
+            aria-checked={item.checked}
             key={item.label}
             data-danger={item.danger || undefined}
             onClick={() => {
@@ -85,6 +86,7 @@ function ContextMenuLayer({ menu, onClose }) {
           >
             {item.icon && <item.icon size={14} strokeWidth={1.7} aria-hidden="true" />}
             <span>{item.label}</span>
+            {item.checked && <Check size={14} strokeWidth={1.8} aria-hidden="true" />}
           </button>
         ),
       )}

@@ -12,9 +12,12 @@ const mapProfile = (row) => ({
   name: row.name,
   initial: row.initial,
   avatarUrl: row.avatar_url ?? null,
+  bannerUrl: row.banner_url ?? null,
   bio: row.bio ?? "",
   status: row.status,
   presence: row.presence,
+  customStatusEmoji: row.custom_status_emoji ?? "",
+  customStatusText: row.custom_status_text ?? "",
   role: row.role,
 });
 
@@ -137,6 +140,10 @@ export function useAuth() {
         name: patch.name,
         bio: patch.bio,
         avatar_url: patch.avatarUrl,
+        banner_url: patch.bannerUrl,
+        presence: patch.presence,
+        custom_status_emoji: patch.customStatusEmoji,
+        custom_status_text: patch.customStatusText,
       })
       .eq("id", user.id)
       .select("*")

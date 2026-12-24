@@ -121,11 +121,13 @@ export function useServers() {
       setSessionMembers(
         memberRows.map((item) => ({
           id: item.profiles.id,
+          serverId: item.server_id,
           name: item.profiles.name,
           initial: item.profiles.initial,
           presence: item.profiles.presence,
           role: item.profiles.role,
           avatarUrl: item.profiles.avatar_url,
+          bannerUrl: item.profiles.banner_url,
         })),
       );
     } else {

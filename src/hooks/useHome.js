@@ -8,7 +8,10 @@ const mapProfile = (row) => ({
   initial: row.initial,
   presence: row.presence,
   activity: row.status,
+  customStatusEmoji: row.custom_status_emoji,
+  customStatusText: row.custom_status_text,
   avatarUrl: row.avatar_url,
+  bannerUrl: row.banner_url,
 });
 
 const mapMessage = (row) => ({
@@ -26,15 +29,23 @@ export function useHome() {
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState({});
   const [activeDmId, setActiveDmId] = useState(null);
+  const [notes, setNotes] = useState({});
 
   const load = useCallback(async () => {
     const supabase = requireSupabase();
-    const [{ data: profiles, error: profilesError }, { data: friendships, error: friendshipsError }] =
+    const [
+      { data: profiles, error: profilesError },
+      { data: friendships, error: friendshipsError },
+      { data: noteRows, error: notesError },
+    ] =
       await Promise.all([
         supabase.from("profiles").select("*"),
         supabase.from("friendships").select("*"),
+        supabase.from("profile_notes").select("target_id,note"),
       ]);
-    if (profilesError || friendshipsError) throw profilesError ?? friendshipsError;
+    if (profilesError || friendshipsError || notesError) {
+      throw profilesError ?? friendshipsError ?? notesError;
+    }
 
     const profileMap = Object.fromEntries(profiles.map((profile) => [profile.id, mapProfile(profile)]));
     setPeople(profileMap);
@@ -46,6 +57,7 @@ export function useHome() {
         direction: friendship.requester_id === currentUser.id ? "outgoing" : "incoming",
       })),
     );
+    setNotes(Object.fromEntries(noteRows.map((row) => [row.target_id, row.note])));
 
     const { data: membershipRows, error: membershipError } = await supabase
       .from("conversation_members")
@@ -189,6 +201,68 @@ export function useHome() {
     return null;
   }, [friends, load]);
 
+  const sendRequestToUser = useCallback(async (userId) => {
+    const known = friends.find((friend) => friend.userId === userId);
+    if (known?.relation === "friend") return;
+    if (known?.relation === "pending") return;
+
+    const supabase = requireSupabase();
+    const { error } = await supabase.from("friendships").insert({
+      requester_id: currentUser.id,
+      addressee_id: userId,
+      status: "pending",
+    });
+    if (error) throw error;
+    await load();
+  }, [friends, load]);
+
+  const blockRelation = useCallback(async (userId) => {
+    const supabase = requireSupabase();
+    const { error } = await supabase.from("friendships").upsert({
+      requester_id: currentUser.id,
+      addressee_id: userId,
+      status: "blocked",
+    }, { onConflict: "requester_id,addressee_id" });
+    if (error) throw error;
+    await load();
+  }, [load]);
+
+  const saveNote = useCallback(async (userId, note) => {
+    const supabase = requireSupabase();
+    const { error } = await supabase
+      .from("profile_notes")
+      .upsert({
+        owner_id: currentUser.id,
+        target_id: userId,
+        note: note.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    if (error) throw error;
+    setNotes((all) => ({ ...all, [userId]: note.trim() }));
+  }, []);
+
+  const getMutualFriends = useCallback(async (userId) => {
+    const supabase = requireSupabase();
+    const { data, error } = await supabase.rpc("get_mutual_friends", { target: userId });
+    if (error) throw error;
+    return data.map((profile) => ({
+      id: profile.id,
+      name: profile.name,
+      initial: profile.initial,
+      avatarUrl: profile.avatar_url,
+    }));
+  }, []);
+
+  const reportUser = useCallback(async (userId) => {
+    const supabase = requireSupabase();
+    const { error } = await supabase.from("profile_reports").insert({
+      reporter_id: currentUser.id,
+      reported_id: userId,
+      reason: "Báo cáo từ cửa sổ hồ sơ",
+    });
+    if (error) throw error;
+  }, []);
+
   const pendingIncoming = useMemo(
     () => friends.filter((friend) => friend.relation === "pending" && friend.direction === "incoming").length,
     [friends],
@@ -200,6 +274,7 @@ export function useHome() {
     conversations,
     messages,
     activeDmId,
+    notes,
     pendingIncoming,
     openFriends,
     openDm,
@@ -208,5 +283,10 @@ export function useHome() {
     acceptRequest,
     removeRelation,
     sendRequest,
+    sendRequestToUser,
+    blockRelation,
+    reportUser,
+    saveNote,
+    getMutualFriends,
   };
 }

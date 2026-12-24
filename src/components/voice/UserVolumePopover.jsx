@@ -6,7 +6,18 @@ import { MAX_USER_VOLUME } from "../../data/voice";
 import "./voice.css";
 
 // Per-user volume and local mute, opened with a right click on a participant tile
-export default function UserVolumePopover({ user, x, y, volume, localMuted, onVolume, onToggleMute, onClose }) {
+export default function UserVolumePopover({
+  user,
+  x,
+  y,
+  volume,
+  localMuted,
+  onVolume,
+  onToggleMute,
+  onClose,
+  title = "Âm lượng người dùng",
+  muteLabel = "Tắt tiếng cục bộ",
+}) {
   const ref = useRef(null);
   const position = useClampedPosition(ref, x, y);
   useDismiss(ref, true, onClose);
@@ -21,7 +32,7 @@ export default function UserVolumePopover({ user, x, y, volume, localMuted, onVo
       onKeyDown={(event) => event.key === "Escape" && onClose()}
     >
       <div className="volume-pop__row">
-        <label className="volume-pop__label" htmlFor="user-volume">Âm lượng người dùng</label>
+        <label className="volume-pop__label" htmlFor="user-volume">{title}</label>
         <output className="volume-pop__value" htmlFor="user-volume">{volume}%</output>
       </div>
 
@@ -41,7 +52,7 @@ export default function UserVolumePopover({ user, x, y, volume, localMuted, onVo
       <hr className="volume-pop__rule" />
 
       <label className="volume-pop__check">
-        <span>Tắt tiếng cục bộ</span>
+        <span>{muteLabel}</span>
         <input type="checkbox" checked={localMuted} onChange={onToggleMute} />
       </label>
     </div>,

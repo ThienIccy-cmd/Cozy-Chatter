@@ -2,8 +2,10 @@
   position: fixed;
   z-index: 60;
   width: 264px;
+  max-height: calc(100vh - 16px);
   padding: 1px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--border-strong);
   border-radius: 20px;
   background-color: var(--glass-popup);
@@ -17,7 +19,25 @@
   height: 72px;
   border-radius: 19px 19px 0 0;
   background: var(--banner-bg);
+  background-position: center;
+  background-size: cover;
   box-shadow: inset 0 -1px 0 var(--border-soft);
+}
+
+.profile__more {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  color: #ffffff;
+  cursor: pointer;
 }
 
 .profile__body {
@@ -27,9 +47,14 @@
 /* ---------- Avatar overlapping the banner ---------- */
 .profile__avatar {
   position: relative;
+  display: block;
   width: 56px;
   height: 56px;
   margin: -28px 0 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .profile__face {
@@ -76,10 +101,68 @@
 }
 
 /* ---------- Text ---------- */
+.profile__name-button {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
 .profile__name {
-  margin: 0 0 4px;
+  display: block;
+  margin: 0;
   color: var(--text);
   font: 600 14px/20px var(--font);
+}
+
+.profile__handle {
+  display: block;
+  margin-top: 1px;
+  color: var(--text-muted);
+  font: 400 12px/18px var(--font);
+}
+
+.profile__status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font: 400 11px/16px var(--font);
+}
+
+.profile__presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.profile__presence::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6b7280;
+}
+
+.profile__presence[data-presence="online"]::before {
+  background: var(--online);
+}
+
+.profile__presence[data-presence="idle"]::before {
+  background: #f0b232;
+}
+
+.profile__presence[data-presence="dnd"]::before {
+  background: var(--danger);
+}
+
+.profile__custom-status {
+  color: var(--text);
 }
 
 .profile__bio {
@@ -105,6 +188,7 @@
 .profile__chip {
   display: flex;
   align-items: center;
+  gap: 6px;
   height: 26px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -115,25 +199,151 @@
   font: 500 12px/16px var(--font);
 }
 
+.profile__role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.profile__role-add {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px dashed var(--line-3);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.profile__role-add:hover {
+  border-style: solid;
+  color: var(--text);
+}
+
+.profile__dates {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-content: start;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line-1);
+}
+
+.profile__dates[data-single] {
+  grid-template-columns: auto;
+}
+
 .profile__meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 28px;
-  margin: 12px 0 0;
-  background: var(--tint-1);
-  box-shadow: inset 0 1px 0 var(--line-1);
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.profile__meta dt {
+.profile__meta-label {
   color: var(--text-muted);
-  font: 400 12px/16px var(--font);
+  font: 600 11px/16px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.profile__meta dd {
-  margin: 0;
+.profile__meta-date {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font: 500 12px/18px var(--font);
+  white-space: nowrap;
+}
+
+.profile__meta-date svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--text-muted);
+}
+
+.profile__connections {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.profile__connection--server {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-1);
+}
+
+.profile__connection-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font: 600 11px/16px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.profile__connections p {
+  margin: 2px 0 0;
   color: var(--text);
-  font: 500 12px/16px var(--font);
+  font: 400 12px/18px var(--font);
+}
+
+.profile__note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-1);
+}
+
+.profile__note label {
+  color: var(--text-muted);
+  font: 600 10px/15px var(--font);
+  letter-spacing: 0.04em;
+}
+
+.profile__note textarea {
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 10px;
+  resize: vertical;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  outline: 0;
+  background: var(--tint-1);
+  color: var(--text);
+  font: 400 12px/18px var(--font);
+}
+
+.profile__note textarea:focus {
+  border-color: var(--line-3);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.profile__note button {
+  align-self: flex-end;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tint-2);
+  color: var(--text);
+  font: 500 11px/16px var(--font);
+  cursor: pointer;
+}
+
+.profile__note button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .profile__action {
@@ -143,7 +353,7 @@
   gap: 8px;
   width: 100%;
   height: 36px;
-  margin-top: 12px;
+  margin-top: 16px;
   border: 0;
   border-radius: 12px;
   background: var(--btn-bg);
@@ -151,6 +361,29 @@
   font: 600 12px/16px var(--font);
   cursor: pointer;
   transition: background var(--ease);
+}
+
+.profile__actions,
+.profile__friend-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.profile__actions .profile__action,
+.profile__friend-actions .profile__action {
+  margin-top: 0;
+}
+
+.profile__action--secondary {
+  border: 1px solid var(--line-2);
+  background: var(--tint-1);
+  color: var(--text);
+}
+
+.profile__action--secondary:hover {
+  background: var(--tint-2);
 }
 
 .profile__action:hover {

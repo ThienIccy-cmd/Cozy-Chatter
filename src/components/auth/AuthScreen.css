@@ -207,7 +207,7 @@
 }
 
 .auth__panel .ui-input-wrap:focus-within svg {
-  color: #4f46e5;
+  color: #000000;
 }
 
 .auth__panel .ui-input {
@@ -225,9 +225,9 @@
 }
 
 .auth__panel .ui-input:focus {
-  border-color: #4f46e5;
+  border-color: #000000;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.14);
 }
 
 .auth__panel .ui-input-action {
@@ -413,7 +413,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #4f46e5;
+  color: #000000;
   font: 500 12px/18px var(--font);
   cursor: pointer;
 }

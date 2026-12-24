@@ -148,14 +148,13 @@
 }
 
 .tile__live {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 7px 8px;
-  border-radius: 9px;
-  background: var(--btn-bg);
-  color: var(--btn-text);
-  font: 600 12px/18px var(--font);
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #ef4444;
+  color: #fff;
+  font: 700 10px/16px var(--font);
+  letter-spacing: 0.4px;
 }
 
 /* Name tag stays dark in both themes: it sits on top of the video */
@@ -180,6 +179,43 @@
 .tile__tag > span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.tile__tag > .tile__live {
+  overflow: visible;
+}
+
+.tile__actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.tile__action {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(13, 14, 17, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+
+.tile:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+.tile:fullscreen .tile__media {
+  object-fit: contain;
 }
 
 .tile__icon {
@@ -408,127 +444,6 @@
 .volume-pop__check input:focus-visible {
   outline: 2px solid var(--selected-text);
   outline-offset: 2px;
-}
-
-/* ---------- Share screen dialog ---------- */
-.share {
-  padding: 24px;
-}
-
-.share .modal__header {
-  margin-bottom: 16px;
-}
-
-.share__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  min-height: 136px;
-  margin: 16px 0;
-  align-content: start;
-}
-
-.source-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--line-2);
-  border-radius: 12px;
-  background: var(--tint-1);
-  color: var(--text-dim);
-  text-align: left;
-  text-shadow: none;
-  cursor: pointer;
-  transition: background var(--ease), border-color var(--ease), color var(--ease);
-}
-
-.source-card:hover {
-  background: var(--tint-2);
-}
-
-.source-card[aria-checked="true"] {
-  border-color: var(--selected-text);
-  background: var(--selected-bg);
-  color: var(--text-strong);
-}
-
-.source-card__thumb {
-  display: grid;
-  place-items: center;
-  height: 80px;
-  border: 1px solid var(--line-1);
-  border-radius: 9px;
-  background: var(--tint-1);
-  color: var(--text-muted);
-}
-
-.source-card__title {
-  overflow: hidden;
-  font: 400 12px/18px var(--font);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.share__quality {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 8px;
-}
-
-.share__quality-label {
-  flex: 1;
-  min-width: 90px;
-  color: var(--text-muted);
-  font: 400 12px/18px var(--font);
-}
-
-.pill-group {
-  display: flex;
-  gap: 8px;
-}
-
-.pill {
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--tint-1);
-  color: var(--text-dim);
-  font: 400 12px/18px var(--font);
-  text-shadow: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--ease), color var(--ease);
-}
-
-.pill:hover {
-  background: var(--tint-3);
-}
-
-.pill[aria-pressed="true"] {
-  background: var(--selected-bg);
-  color: var(--selected-text);
-  font-weight: 500;
-}
-
-.share__divider {
-  width: 1px;
-  height: 16px;
-  margin: 0 4px;
-  background: var(--line-2);
-}
-
-.share .modal__actions {
-  padding-top: 16px;
-}
-
-.share__cancel,
-.share__start {
-  height: 38px;
-  padding: 0 20px;
-  font-size: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {

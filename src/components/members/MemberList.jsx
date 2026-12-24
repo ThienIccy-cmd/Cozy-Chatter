@@ -1,13 +1,14 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { currentUser } from "../../data/session";
 import { useMembers } from "../../hooks/useMembers";
-import { canManage } from "../../utils/roles";
+import { canChangeRole, canManage } from "../../utils/roles";
 import ConfirmDialog from "../common/ConfirmDialog";
 import { LoadingRow } from "../common/Spinner";
 import { MemberSkeleton } from "../common/Skeleton";
 import { useFirstLoad } from "../../hooks/useFirstLoad";
 import MemberContextMenu from "./MemberContextMenu";
 import ProfilePopup from "./ProfilePopup";
+import ProfileModal from "./ProfileModal";
 import "./MemberList.css";
 
 const GROUPS = [
@@ -34,9 +35,6 @@ const CONFIRM_TEXT = {
     message: "Thành viên sẽ bị đưa ra khỏi server và không thể tham gia lại cho đến khi được gỡ ban.",
   },
 };
-
-const POPUP_WIDTH = 260;
-const POPUP_GAP = 12;
 
 // Offline people always go to the last group; everyone else is grouped by role
 function groupOf(member) {
@@ -76,10 +74,35 @@ const MemberRow = memo(function MemberRow({ member, selected, onSelect, onContex
   );
 });
 
-export default function MemberList({ serverId }) {
-  const { members, changeRole, kick, ban } = useMembers(serverId);
+export default function MemberList({
+  serverId,
+  friends,
+  onOpenDm,
+  onSendFriendRequest,
+  onAcceptFriend,
+  onRemoveFriend,
+  onBlock,
+  onReport,
+  onEditProfile,
+  allMembers,
+  servers,
+  notes,
+  onSaveNote,
+  onLoadMutualFriends,
+}) {
+  const {
+    members,
+    serverRoles,
+    changeRole,
+    toggleRole,
+    setNickname,
+    setTimeout,
+    kick,
+    ban,
+  } = useMembers(serverId);
 
   const [profile, setProfile] = useState(null); // { id, x, y }
+  const [fullProfileId, setFullProfileId] = useState(null);
   const [menu, setMenu] = useState(null); // { id, x, y }
   const [pending, setPending] = useState(null); // { type: "kick" | "ban", id }
 
@@ -92,7 +115,7 @@ export default function MemberList({ serverId }) {
     setProfile((current) =>
       current?.id === id
         ? null
-        : { id, x: rect.left - POPUP_WIDTH - POPUP_GAP, y: rect.top },
+        : { id, x: rect.left, y: rect.top },
     );
   }, []);
 
@@ -127,8 +150,30 @@ export default function MemberList({ serverId }) {
   };
 
   const profileMember = profile && findMember(profile.id);
+  const fullProfileMember = fullProfileId && findMember(fullProfileId);
   const menuMember = menu && findMember(menu.id);
   const pendingMember = pending && findMember(pending.id);
+  const actorRolePermissions = me?.roles?.map((role) =>
+    serverRoles.find((item) => item.id === role.id)?.permissions,
+  ) ?? [];
+  const isTargetSelf = profileMember?.id === currentUser.id;
+  const canManageRoles = !isTargetSelf && (
+    canChangeRole(me) || actorRolePermissions.some((permissions) => permissions?.admin)
+  );
+  const canModerate = !isTargetSelf && (
+    canManage(me, profileMember ?? {}) ||
+    actorRolePermissions.some((permissions) => permissions?.moderate || permissions?.admin)
+  );
+  const sharedServers = useMemo(() => {
+    if (!profileMember) return [];
+    const targetIds = new Set(
+      allMembers.filter((member) => member.id === profileMember.id).map((member) => member.serverId),
+    );
+    const currentIds = new Set(
+      allMembers.filter((member) => member.id === currentUser.id).map((member) => member.serverId),
+    );
+    return servers.filter((server) => server.id !== "home" && targetIds.has(server.id) && currentIds.has(server.id));
+  }, [allMembers, profileMember, servers]);
 
   const loading = useFirstLoad("members", 700);
 
@@ -166,10 +211,55 @@ export default function MemberList({ serverId }) {
       {profileMember && (
         <ProfilePopup
           member={profileMember}
+          relation={friends.find((friend) => friend.userId === profileMember.id)}
+          serverRoles={serverRoles}
+          canManageRoles={canManageRoles}
+          canManage={canModerate}
+          sharedServers={sharedServers}
+          note={notes[profileMember.id] ?? ""}
+          onLoadMutualFriends={onLoadMutualFriends}
           x={profile.x}
           y={profile.y}
           onClose={closeProfile}
-          onMessage={closeProfile} // later: open the direct message screen
+          onMessage={(id) => {
+            closeProfile();
+            onOpenDm(id);
+          }}
+          onOpenFull={() => {
+            setFullProfileId(profileMember.id);
+            closeProfile();
+          }}
+          onSendFriendRequest={onSendFriendRequest}
+          onAcceptFriend={onAcceptFriend}
+          onRemoveFriend={onRemoveFriend}
+          onBlock={onBlock}
+          onReport={onReport}
+          onToggleRole={(roleId) => toggleRole(profileMember.id, roleId)}
+          onNickname={(nickname) => setNickname(profileMember.id, nickname)}
+          onTimeout={(minutes) => setTimeout(profileMember.id, minutes)}
+          onKick={() => setPending({ type: "kick", id: profileMember.id })}
+          onBan={() => setPending({ type: "ban", id: profileMember.id })}
+          onSaveNote={(note) => onSaveNote(profileMember.id, note)}
+          onEditProfile={() => {
+            closeProfile();
+            onEditProfile();
+          }}
+        />
+      )}
+
+      {fullProfileMember && (
+        <ProfileModal
+          member={fullProfileMember}
+          isSelf={fullProfileMember.id === currentUser.id}
+          onClose={() => setFullProfileId(null)}
+          onMessage={(id) => {
+            setFullProfileId(null);
+            onOpenDm(id);
+          }}
+          onEditProfile={() => {
+            setFullProfileId(null);
+            onEditProfile();
+          }}
         />
       )}
 

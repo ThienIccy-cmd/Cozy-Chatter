@@ -218,20 +218,37 @@
 .wtemplate__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 6px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .wtemplate__chips i {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--tint-3);
+  gap: 4px;
+  max-width: 100%;
+  height: 22px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--line-1);
+  border-radius: 7px;
+  background: var(--glass-surface);
   color: var(--text-dim);
-  font: 400 11px/16px var(--font);
+  font: 500 11px/16px var(--font);
   font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.wtemplate__chips i svg {
+  flex: none;
+  opacity: 0.7;
+}
+
+.wtemplate__chips i[data-more] {
+  background: var(--tint-2);
+  color: var(--text-muted);
 }
 
 .wtemplate__check {

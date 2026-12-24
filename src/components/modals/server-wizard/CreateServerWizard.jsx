@@ -260,7 +260,7 @@ export default function CreateServerWizard({ ownerName, friends, onClose, onCrea
                           {item.channels.slice(0, 4).map((channel) => (
                             <i key={channel.name}>{channel.kind === "voice" ? <Volume2 size={10} /> : <Hash size={10} />}{channel.name}</i>
                           ))}
-                          {item.channels.length > 4 && <i>+{item.channels.length - 4}</i>}
+                          {item.channels.length > 4 && <i data-more>+{item.channels.length - 4}</i>}
                         </span>
                       </span>
                       {selected && <Check className="wtemplate__check" size={16} strokeWidth={2} aria-hidden="true" />}
