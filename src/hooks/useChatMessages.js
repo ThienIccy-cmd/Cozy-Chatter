@@ -1,8 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { currentUser } from "../data/session";
 import { requireSupabase } from "../lib/supabase";
 
+const PAGE_SIZE = 50;
+const MAX_MESSAGES = 100;
+const MAX_CHANNELS = 8;
 const channelFor = (storeKey) => storeKey?.split("/")[1] ?? null;
+const EMPTY_STORE = {
+  messages: [],
+  firstUnreadId: null,
+  cursor: null,
+  hasMore: false,
+  loading: true,
+  loadingOlder: false,
+};
 
 const mapMessage = (row) => ({
   id: row.id,
@@ -26,36 +37,103 @@ const mapMessage = (row) => ({
   ),
 });
 
+const mergeMessages = (...groups) => {
+  const byId = new Map();
+  groups.forEach((group) => group.forEach((message) => byId.set(message.id, message)));
+  return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt);
+};
+
+const trimStore = (store) => {
+  const messages = store.messages.slice(-MAX_MESSAGES);
+  return {
+    ...store,
+    messages,
+    cursor: messages[0]?.createdAt ?? null,
+  };
+};
+
 export function useChatMessages(storeKey) {
   const [stores, setStores] = useState({});
   const channelId = channelFor(storeKey);
-  const store = stores[storeKey] ?? { messages: [], firstUnreadId: null };
+  const cacheOrderRef = useRef([]);
+  const activeStoreKeyRef = useRef(storeKey);
+  activeStoreKeyRef.current = storeKey;
+  const store = stores[storeKey] ?? EMPTY_STORE;
 
-  const load = useCallback(async () => {
-    if (!channelId) return;
-    const supabase = requireSupabase();
-    const [{ data, error }, { data: read, error: readError }] = await Promise.all([
-      supabase
-        .from("messages")
-        .select("*, message_reactions(*)")
-        .eq("channel_id", channelId)
-        .order("created_at"),
-      supabase
-        .from("channel_reads")
-        .select("last_read_at")
-        .eq("channel_id", channelId)
-        .eq("user_id", currentUser.id)
-        .maybeSingle(),
-    ]);
-    if (error || readError) throw error ?? readError;
-    const messages = data.map(mapMessage);
-    const lastRead = read?.last_read_at ? new Date(read.last_read_at).getTime() : 0;
-    const firstUnreadId = messages.find((message) => message.createdAt > lastRead)?.id ?? null;
-    setStores((all) => ({ ...all, [storeKey]: { messages, firstUnreadId } }));
-  }, [channelId, storeKey]);
+  const touch = useCallback((key) => {
+    cacheOrderRef.current = [
+      key,
+      ...cacheOrderRef.current.filter((item) => item !== key),
+    ].slice(0, MAX_CHANNELS);
+  }, []);
+
+  const pruneStores = useCallback((all) => {
+    const keep = new Set(cacheOrderRef.current);
+    return Object.fromEntries(Object.entries(all).filter(([key]) => keep.has(key)));
+  }, []);
 
   useEffect(() => {
-    load().catch(console.error);
+    touch(storeKey);
+    setStores((all) => pruneStores(all));
+  }, [pruneStores, storeKey, touch]);
+
+  const loadLatest = useCallback(async (initial = false) => {
+    if (!channelId) return;
+    const supabase = requireSupabase();
+
+    if (initial) {
+      setStores((all) => ({
+        ...all,
+        [storeKey]: { ...(all[storeKey] ?? EMPTY_STORE), loading: true },
+      }));
+    }
+
+    try {
+      const [{ data, error }, { data: read, error: readError }] = await Promise.all([
+        supabase
+          .from("messages")
+          .select("*, message_reactions(*)")
+          .eq("channel_id", channelId)
+          .order("created_at", { ascending: false })
+          .limit(PAGE_SIZE),
+        supabase
+          .from("channel_reads")
+          .select("last_read_at")
+          .eq("channel_id", channelId)
+          .eq("user_id", currentUser.id)
+          .maybeSingle(),
+      ]);
+      if (error || readError) throw error ?? readError;
+
+      const incoming = data.map(mapMessage).reverse();
+      const lastRead = read?.last_read_at ? new Date(read.last_read_at).getTime() : 0;
+
+      if (activeStoreKeyRef.current !== storeKey) return;
+      setStores((all) => {
+        const current = all[storeKey] ?? EMPTY_STORE;
+        const messages = mergeMessages(current.messages, incoming).slice(-MAX_MESSAGES);
+        const firstUnreadId = messages.find((message) => message.createdAt > lastRead)?.id ?? null;
+        const next = trimStore({
+          ...current,
+          messages,
+          firstUnreadId,
+          hasMore: current.messages.length > 0 ? current.hasMore : incoming.length === PAGE_SIZE,
+          loading: false,
+        });
+        return pruneStores({ ...all, [storeKey]: next });
+      });
+    } catch (error) {
+      if (activeStoreKeyRef.current !== storeKey) return;
+      setStores((all) => ({
+        ...all,
+        [storeKey]: { ...(all[storeKey] ?? EMPTY_STORE), loading: false },
+      }));
+      throw error;
+    }
+  }, [channelId, pruneStores, storeKey]);
+
+  useEffect(() => {
+    loadLatest(true).catch(console.error);
     if (!channelId) return undefined;
     const supabase = requireSupabase();
     const realtime = supabase
@@ -63,19 +141,61 @@ export function useChatMessages(storeKey) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "messages", filter: `channel_id=eq.${channelId}` },
-        () => load().catch(console.error),
+        () => loadLatest().catch(console.error),
       )
       .subscribe();
     return () => supabase.removeChannel(realtime);
-  }, [channelId, load]);
+  }, [channelId, loadLatest]);
+
+  const loadOlder = useCallback(async () => {
+    if (!channelId || !store.hasMore || !store.cursor || store.loadingOlder) return false;
+    setStores((all) => ({
+      ...all,
+      [storeKey]: { ...(all[storeKey] ?? EMPTY_STORE), loadingOlder: true },
+    }));
+
+    try {
+      const supabase = requireSupabase();
+      const { data, error } = await supabase
+        .from("messages")
+        .select("*, message_reactions(*)")
+        .eq("channel_id", channelId)
+        .lt("created_at", new Date(store.cursor).toISOString())
+        .order("created_at", { ascending: false })
+        .limit(PAGE_SIZE);
+      if (error) throw error;
+
+      const incoming = data.map(mapMessage).reverse();
+      setStores((all) => {
+        const current = all[storeKey] ?? EMPTY_STORE;
+        const messages = mergeMessages(incoming, current.messages).slice(-MAX_MESSAGES);
+        const next = trimStore({
+          ...current,
+          messages,
+          hasMore: incoming.length === PAGE_SIZE,
+          loadingOlder: false,
+        });
+        return pruneStores({ ...all, [storeKey]: next });
+      });
+      return incoming.length > 0;
+    } catch (error) {
+      setStores((all) => ({
+        ...all,
+        [storeKey]: { ...(all[storeKey] ?? EMPTY_STORE), loadingOlder: false },
+      }));
+      throw error;
+    }
+  }, [channelId, pruneStores, store.cursor, store.hasMore, store.loadingOlder, storeKey]);
 
   const updateMessages = useCallback(
-    (change, key = storeKey) =>
+    (change, key = storeKey) => {
       setStores((all) => {
-        const current = all[key] ?? { messages: [], firstUnreadId: null };
-        return { ...all, [key]: { ...current, messages: change(current.messages) } };
-      }),
-    [storeKey],
+        const current = all[key] ?? EMPTY_STORE;
+        const next = trimStore({ ...current, messages: change(current.messages) });
+        return pruneStores({ ...all, [key]: next });
+      });
+    },
+    [pruneStores, storeKey],
   );
 
   const sendMessage = useCallback(
@@ -204,6 +324,10 @@ export function useChatMessages(storeKey) {
   return {
     messages: store.messages,
     firstUnreadId: store.firstUnreadId,
+    hasMore: store.hasMore,
+    loading: store.loading,
+    loadingOlder: store.loadingOlder,
+    loadOlder,
     sendMessage,
     retryMessage,
     receive,

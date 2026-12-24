@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
+import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { setSessionUser } from "../data/session";
 import { requireSupabase } from "../lib/supabase";
+
+const AUTH_CALLBACK = "discord-lite://auth-callback";
+const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 const mapProfile = (row) => ({
   id: row.id,
@@ -23,6 +27,8 @@ async function loadProfile(supabase, id) {
 export function useAuth() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [verificationSucceeded, setVerificationSucceeded] = useState(false);
+  const [verificationError, setVerificationError] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -50,8 +56,56 @@ export function useAuth() {
 
     supabase.auth.getSession().then(({ data }) => applySession(data.session));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+
+    let stopListening = () => {};
+    if (inTauri) {
+      const handleDeepLink = async (urls) => {
+        const url = urls.find((item) => item.startsWith(AUTH_CALLBACK));
+        if (!url) return;
+
+        try {
+          const callback = new URL(url);
+          const params = new URLSearchParams(callback.hash.slice(1) || callback.search.slice(1));
+          const error = params.get("error_description") ?? params.get("error");
+          if (error) throw new Error(error);
+
+          const code = params.get("code");
+          if (code) {
+            const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+            if (exchangeError) throw exchangeError;
+          } else {
+            const accessToken = params.get("access_token");
+            const refreshToken = params.get("refresh_token");
+            if (!accessToken || !refreshToken) throw new Error("Liên kết xác minh không hợp lệ.");
+            const { error: sessionError } = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken,
+            });
+            if (sessionError) throw sessionError;
+          }
+          if (active) {
+            setVerificationError(null);
+            setVerificationSucceeded(true);
+          }
+        } catch (error) {
+          console.error(error);
+          if (active) setVerificationError(error.message);
+        }
+      };
+
+      getCurrent()
+        .then((urls) => urls && handleDeepLink(urls))
+        .catch(console.error);
+      onOpenUrl(handleDeepLink)
+        .then((unlisten) => {
+          stopListening = unlisten;
+        })
+        .catch(console.error);
+    }
+
     return () => {
       active = false;
+      stopListening();
       listener.subscription.unsubscribe();
     };
   }, []);
@@ -62,14 +116,17 @@ export function useAuth() {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name } },
+        options: {
+          data: { name },
+          emailRedirectTo: AUTH_CALLBACK,
+        },
       });
       if (error) throw error;
-      if (!data.session) throw new Error("Kiểm tra email để xác nhận tài khoản.");
-      return;
+      return { verificationRequired: !data.session };
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    return { verificationRequired: false };
   }, []);
 
   const updateProfile = useCallback(async (patch) => {
@@ -102,5 +159,14 @@ export function useAuth() {
     if (error) throw error;
   }, []);
 
-  return { user, loading, signIn, signOut, updateProfile, resetPassword };
+  return {
+    user,
+    loading,
+    verificationSucceeded,
+    verificationError,
+    signIn,
+    signOut,
+    updateProfile,
+    resetPassword,
+  };
 }

@@ -23,7 +23,7 @@ export default function Avatar({ user, size = 32, dot = 10, status = true, dimme
       data-dimmed={dimmed || undefined}
     >
       <span className="avatar__face">
-        {photo ? <img src={photo} alt="" draggable={false} /> : user.initial}
+        {photo ? <img src={photo} alt="" draggable={false} loading="lazy" decoding="async" /> : user.initial}
       </span>
       {status && user.presence && (
         <span className="avatar__dot" data-presence={user.presence} aria-hidden="true" />

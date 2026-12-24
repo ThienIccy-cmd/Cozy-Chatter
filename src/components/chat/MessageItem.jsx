@@ -266,6 +266,8 @@ const MessageItem = memo(function MessageItem({
                   <img
                     src={previewMeta?.image || `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span className="message__youtube-play">
                     <Play size={28} fill="currentColor" strokeWidth={1.8} aria-hidden="true" />
@@ -291,6 +293,8 @@ const MessageItem = memo(function MessageItem({
                     }
                     src={previewMeta?.image || `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <ExternalLink size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -330,6 +334,7 @@ const MessageItem = memo(function MessageItem({
                 src={message.attachment.url}
                 alt={message.attachment.name}
                 loading="lazy"
+                decoding="async"
               />
             </button>
           )}

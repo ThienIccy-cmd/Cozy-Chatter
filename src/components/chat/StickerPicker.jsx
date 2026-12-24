@@ -40,7 +40,7 @@ export default function StickerPicker({ onPick }) {
             aria-label={item.name}
             onClick={() => setPackId(item.id)}
           >
-            <img src={item.icon} alt="" />
+            <img src={item.icon} alt="" loading="lazy" decoding="async" />
           </button>
         ))}
       </div>

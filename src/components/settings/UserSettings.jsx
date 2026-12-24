@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, IdCard, Keyboard, LogOut, Mic, Palette, UserRound } from "lucide-react";
 import { useOverlay } from "../../overlays/OverlayProvider";
-import { autoReduceMotion, autoSaver, setPreferences, usePreferences } from "../../hooks/usePreferences";
+import {
+  autoReduceMotion,
+  autoSaver,
+  setPreferences,
+  UI_SCALE_OPTIONS,
+  usePreferences,
+} from "../../hooks/usePreferences";
 import { playNotificationSound } from "../../utils/sound";
 import Avatar from "../common/Avatar";
 import { Card, Field, Group, Page, Segmented, SettingsShell, ToggleRow } from "./parts";
@@ -9,7 +15,7 @@ import { Card, Field, Group, Page, Segmented, SettingsShell, ToggleRow } from ".
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const BIO_MAX = 190;
-const APPEARANCE_KEYS = ["theme", "saver", "reduceMotion", "fontSize", "compact"];
+const APPEARANCE_KEYS = ["theme", "saver", "reduceMotion", "fontSize", "uiScale", "compact"];
 
 // ---------- Account ----------
 function EditableRow({ label, value, buttonLabel = "Sửa", children, editing, onEdit, onCancel }) {
@@ -206,6 +212,7 @@ function AppearancePage({ user, draft, setDraft }) {
 
       <Group title="Cỡ chữ & Mật độ hiển thị">
         <Segmented label="Cỡ chữ tin nhắn" options={[12, 14, 18]} value={draft.fontSize} onChange={(fontSize) => set({ fontSize })} format={(v) => `${v}px`} />
+        <Segmented label="Tỷ lệ giao diện" options={UI_SCALE_OPTIONS} value={draft.uiScale} onChange={(uiScale) => set({ uiScale })} format={(v) => `${v}%`} />
         <Card>
           <ToggleRow title="Chế độ gọn" description="Thu hẹp khoảng cách giữa các tin nhắn." checked={draft.compact} onChange={(compact) => set({ compact })} />
         </Card>
@@ -268,6 +275,8 @@ function NotificationsPage() {
 const SHORTCUTS = [
   { label: "Chuyển nhanh", keys: ["Ctrl", "K"] },
   { label: "Tắt/bật mic", keys: ["Ctrl", "M"] },
+  { label: "Tăng kích thước giao diện", keys: ["Ctrl", "+"] },
+  { label: "Giảm kích thước giao diện", keys: ["Ctrl", "-"] },
   { label: "Đóng hộp thoại hoặc menu", keys: ["Esc"] },
 ];
 
@@ -299,7 +308,7 @@ function HotkeysPage() {
   );
 }
 
-// ---------- Voice & video (marked "Làm sau" in the design: devices are real, nothing is routed yet) ----------
+// ---------- Voice & video ----------
 function VoicePage() {
   const [prefs] = usePreferences();
   const [devices, setDevices] = useState({ input: [], output: [] });
@@ -328,7 +337,9 @@ function VoicePage() {
 
   const start = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: prefs.micDevice ? { deviceId: { exact: prefs.micDevice } } : true,
+      });
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       const audio = new AudioContextClass();
       const analyser = audio.createAnalyser();
@@ -358,16 +369,26 @@ function VoicePage() {
   const label = (device, index, fallback) => device.label || `${fallback} ${index + 1}`;
 
   return (
-    <Page title="Giọng nói & Video" description="Chọn thiết bị âm thanh. Cuộc gọi thật sẽ dùng các lựa chọn này khi tính năng được hoàn thiện.">
+    <Page title="Giọng nói & Video" description="Chọn thiết bị âm thanh. Các lựa chọn này được dùng cho cuộc gọi tiếp theo.">
       <Field label="Thiết bị đầu vào / Micro" htmlFor="mic-device">
-        <select id="mic-device" className="ui-input sinput">
-          {devices.input.length === 0 && <option>Micro mặc định</option>}
+        <select
+          id="mic-device"
+          className="ui-input sinput"
+          value={prefs.micDevice}
+          onChange={(event) => setPreferences({ micDevice: event.target.value })}
+        >
+          <option value="">Micro mặc định</option>
           {devices.input.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{label(d, i, "Micro")}</option>)}
         </select>
       </Field>
       <Field label="Thiết bị đầu ra / Tai nghe" htmlFor="out-device">
-        <select id="out-device" className="ui-input sinput">
-          {devices.output.length === 0 && <option>Tai nghe mặc định</option>}
+        <select
+          id="out-device"
+          className="ui-input sinput"
+          value={prefs.outputDevice}
+          onChange={(event) => setPreferences({ outputDevice: event.target.value })}
+        >
+          <option value="">Tai nghe mặc định</option>
           {devices.output.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{label(d, i, "Loa")}</option>)}
         </select>
       </Field>
@@ -407,12 +428,16 @@ export default function UserSettings({ user, initialPage = "account", onUpdatePr
   const [draft, setDraft] = useState(saved);
   const dirty = Object.keys(saved).some((key) => draft[key] !== saved[key]);
 
-  const save = () => {
+  const save = async () => {
     const { bio, ...appearance } = draft;
-    setPreferences(appearance);
-    if (bio !== saved.bio) onUpdateProfile({ bio: bio.trim() });
-    setDraft({ ...draft, bio: bio.trim() });
-    toast("Đã lưu thay đổi");
+    try {
+      await setPreferences(appearance);
+      if (bio !== saved.bio) await onUpdateProfile({ bio: bio.trim() });
+      setDraft({ ...draft, bio: bio.trim() });
+      toast("Đã lưu thay đổi");
+    } catch (error) {
+      toast(error.message, { tone: "info" });
+    }
   };
 
   const nav = [
@@ -426,7 +451,7 @@ export default function UserSettings({ user, initialPage = "account", onUpdatePr
         { id: "hotkeys", label: "Phím tắt & Ngôn ngữ", icon: Keyboard },
       ],
     },
-    { heading: "Thoại & Hình ảnh", items: [{ id: "voice", label: "Giọng nói & Video", icon: Mic, badge: "Làm sau" }] },
+    { heading: "Thoại & Hình ảnh", items: [{ id: "voice", label: "Giọng nói & Video", icon: Mic }] },
     { items: [{ id: "signout", label: "Đăng xuất", icon: LogOut, danger: true, onClick: () => { onClose(); onSignOut(); } }] },
   ];
 

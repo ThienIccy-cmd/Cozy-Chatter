@@ -189,7 +189,7 @@ const handleSticker = (sticker) => {
           {attachment && (
             <div className="composer__file">
               {attachment.type?.startsWith("image/") || !attachment.type ? (
-                <img src={attachment.url} alt="" />
+                <img src={attachment.url} alt="" loading="lazy" decoding="async" />
               ) : attachment.type.startsWith("video/") ? (
                 <video src={attachment.url} muted preload="metadata" />
               ) : (

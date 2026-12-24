@@ -20,6 +20,13 @@
   text-align: center;
 }
 
+.message-list__older {
+  flex: none;
+  color: var(--text-muted);
+  font: 400 12px/18px var(--font);
+  text-align: center;
+}
+
 .message-list__empty strong {
   display: block;
   margin-bottom: 4px;

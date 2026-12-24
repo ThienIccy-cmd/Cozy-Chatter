@@ -37,9 +37,10 @@ function buildRows(messages, firstUnreadId) {
   return rows;
 }
 
-export default function MessageList({ messages, firstUnreadId, actions, channelName, loading, flashId }) {
+export default function MessageList({ messages, firstUnreadId, actions, channelName, loading, loadingOlder, hasMore, onLoadOlder, flashId }) {
   const scrollerRef = useRef(null);
   const atBottomRef = useRef(true);
+  const pendingOlderRef = useRef(null);
   const [showJump, setShowJump] = useState(false);
 
   const rows = useMemo(() => buildRows(messages, firstUnreadId), [messages, firstUnreadId]);
@@ -54,6 +55,14 @@ export default function MessageList({ messages, firstUnreadId, actions, channelN
   useLayoutEffect(() => {
     scrollToBottom();
   }, [scrollToBottom]);
+
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    const pending = pendingOlderRef.current;
+    if (!el || !pending) return;
+    pendingOlderRef.current = null;
+    el.scrollTop = pending.top + (el.scrollHeight - pending.height);
+  }, [messages]);
 
   // Follow new messages when you sent them or you were already at the bottom
   const lastMessage = messages[messages.length - 1];
@@ -71,6 +80,16 @@ export default function MessageList({ messages, firstUnreadId, actions, channelN
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     atBottomRef.current = distance < 80;
     setShowJump(distance > 240);
+
+    if (el.scrollTop < 80 && hasMore && !loadingOlder) {
+      pendingOlderRef.current = { height: el.scrollHeight, top: el.scrollTop };
+      onLoadOlder().then((loaded) => {
+        if (!loaded) pendingOlderRef.current = null;
+      }).catch((error) => {
+        pendingOlderRef.current = null;
+        console.error(error);
+      });
+    }
   };
 
   return (
@@ -84,6 +103,7 @@ export default function MessageList({ messages, firstUnreadId, actions, channelN
         aria-busy={loading || undefined}
       >
         {loading && <MessageSkeleton rows={4} />}
+        {loadingOlder && <div className="message-list__older">Đang tải tin nhắn cũ…</div>}
 
         {!loading && rows.length === 0 && (
           <EmptyState

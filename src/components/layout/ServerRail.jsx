@@ -40,7 +40,7 @@ function FolderGlyph({ servers }) {
             style={server.accent ? { "--folder-accent": server.accent } : undefined}
           >
             {server.iconUrl ? (
-              <img src={server.iconUrl} alt="" draggable={false} />
+              <img src={server.iconUrl} alt="" draggable={false} loading="lazy" decoding="async" />
             ) : Icon ? (
               <Icon size={10} strokeWidth={1.8} />
             ) : (
@@ -71,7 +71,7 @@ const ServerIcon = memo(function ServerIcon({ server, active, onSelect, onPointe
         onClick={() => onSelect(server.id)}
         onPointerDown={onPointerDown}
       >
-        {server.iconUrl && <img className="server__image" src={server.iconUrl} alt="" draggable={false} />}
+        {server.iconUrl && <img className="server__image" src={server.iconUrl} alt="" draggable={false} loading="lazy" decoding="async" />}
         {Icon && <Icon size={24} strokeWidth={1.6} />}
         {server.label && <span className="server__label">{server.label}</span>}
         {server.kind === "folder" && <FolderGlyph servers={folderServers} />}
