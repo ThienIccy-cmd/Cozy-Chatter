@@ -33,9 +33,22 @@ export function formatDay(timestamp) {
 
 export function formatDate(value) {
   if (!value) return "—";
-  return new Date(`${value}T00:00:00`).toLocaleDateString("vi-VN", {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   });
+}
+
+export function formatMemberSince(value) {
+  if (!value) return null;
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 }

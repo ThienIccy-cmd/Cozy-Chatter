@@ -68,6 +68,21 @@ export default function Composer({ channelName, mode, onSubmit, onSendSticker, o
     if (mode) textareaRef.current?.focus();
   }, [mode]);
 
+  useEffect(() => {
+    const handleMention = (event) => {
+      const el = textareaRef.current;
+      const caret = el?.selectionStart ?? draft.length;
+      const inserted = `@${event.detail.split(/\s+/)[0]} `;
+      setDraft((current) => current.slice(0, caret) + inserted + current.slice(caret));
+      requestAnimationFrame(() => {
+        el?.focus();
+        el?.setSelectionRange(caret + inserted.length, caret + inserted.length);
+      });
+    };
+    window.addEventListener("composer-mention", handleMention);
+    return () => window.removeEventListener("composer-mention", handleMention);
+  }, [draft.length]);
+
   const editing = mode?.type === "edit";
   const canSend = draft.trim().length > 0 || (Boolean(attachment) && !editing);
 

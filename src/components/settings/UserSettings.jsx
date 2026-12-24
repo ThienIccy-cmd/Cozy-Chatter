@@ -14,6 +14,7 @@ import { Card, Field, Group, Page, Segmented, SettingsShell, ToggleRow } from ".
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const MAX_BANNER_BYTES = 2 * 1024 * 1024;
 const BIO_MAX = 190;
 const APPEARANCE_KEYS = ["theme", "saver", "reduceMotion", "fontSize", "uiScale", "compact"];
 
@@ -133,6 +134,22 @@ function AccountPage({ user, onUpdateProfile }) {
 
 // ---------- Profile ----------
 function ProfilePage({ user, draft, setDraft }) {
+  const { toast } = useOverlay();
+  const bannerRef = useRef(null);
+
+  const handleBanner = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/gif"].includes(file.type)) {
+      return toast("Hãy chọn ảnh PNG hoặc GIF.", { tone: "info" });
+    }
+    if (file.size > MAX_BANNER_BYTES) return toast("Ảnh bìa tối đa 2 MB.", { tone: "info" });
+    const reader = new FileReader();
+    reader.onload = () => setDraft({ ...draft, bannerUrl: reader.result });
+    reader.readAsDataURL(file);
+  };
+
   return (
     <Page title="Hồ sơ" description="Thông tin này hiện trong cửa sổ hồ sơ khi người khác bấm vào tên bạn.">
       <Field label="Giới thiệu bản thân (Bio)" htmlFor="bio">
@@ -148,8 +165,67 @@ function ProfilePage({ user, draft, setDraft }) {
         <p className="ui-hint" aria-live="polite">{draft.bio.length}/{BIO_MAX}</p>
       </Field>
 
+      <Field label="Trạng thái" htmlFor="presence">
+        <select
+          id="presence"
+          className="ui-input sinput"
+          value={draft.presence}
+          onChange={(event) => setDraft({ ...draft, presence: event.target.value })}
+        >
+          <option value="online">Online</option>
+          <option value="idle">Idle</option>
+          <option value="dnd">Do Not Disturb</option>
+          <option value="offline">Offline</option>
+        </select>
+      </Field>
+
+      <Field label="Trạng thái tùy chỉnh" htmlFor="custom-status">
+        <div className="sprofile__status-fields">
+          <input
+            id="custom-status-emoji"
+            className="ui-input sinput"
+            maxLength={8}
+            aria-label="Emoji trạng thái"
+            placeholder="🙂"
+            value={draft.customStatusEmoji}
+            onChange={(event) => setDraft({ ...draft, customStatusEmoji: event.target.value })}
+          />
+          <input
+            id="custom-status"
+            className="ui-input sinput"
+            maxLength={80}
+            placeholder="Bạn đang làm gì?"
+            value={draft.customStatusText}
+            onChange={(event) => setDraft({ ...draft, customStatusText: event.target.value })}
+          />
+        </div>
+      </Field>
+
+      <Field label="Ảnh bìa (PNG hoặc GIF)" htmlFor="profile-banner">
+        <button
+          id="profile-banner"
+          className="ui-btn ui-btn--secondary sbtn-small"
+          type="button"
+          onClick={() => bannerRef.current?.click()}
+        >
+          Chọn ảnh bìa
+        </button>
+        <input
+          ref={bannerRef}
+          type="file"
+          accept="image/png,image/gif"
+          hidden
+          onChange={handleBanner}
+        />
+        <p className="ui-hint">PNG hoặc GIF, tối đa 2 MB.</p>
+      </Field>
+
       <Group title="Xem trước">
         <div className="sprofile">
+          <div
+            className="sprofile__banner"
+            style={draft.bannerUrl ? { backgroundImage: `url("${draft.bannerUrl}")` } : undefined}
+          />
           <Avatar user={user} size={48} status={false} />
           <div>
             <p className="srow__title">{user.name}</p>
@@ -424,16 +500,43 @@ export default function UserSettings({ user, initialPage = "account", onUpdatePr
   const [prefs] = usePreferences();
   const [page, setPage] = useState(initialPage);
 
-  const saved = { ...Object.fromEntries(APPEARANCE_KEYS.map((key) => [key, prefs[key]])), bio: user.bio ?? "" };
+  const saved = {
+    ...Object.fromEntries(APPEARANCE_KEYS.map((key) => [key, prefs[key]])),
+    bio: user.bio ?? "",
+    presence: user.presence ?? "online",
+    customStatusEmoji: user.customStatusEmoji ?? "",
+    customStatusText: user.customStatusText ?? "",
+    bannerUrl: user.bannerUrl ?? null,
+  };
   const [draft, setDraft] = useState(saved);
   const dirty = Object.keys(saved).some((key) => draft[key] !== saved[key]);
 
   const save = async () => {
-    const { bio, ...appearance } = draft;
+    const { bio, presence, customStatusEmoji, customStatusText, bannerUrl, ...appearance } = draft;
     try {
       await setPreferences(appearance);
-      if (bio !== saved.bio) await onUpdateProfile({ bio: bio.trim() });
-      setDraft({ ...draft, bio: bio.trim() });
+      if (
+        bio !== saved.bio ||
+        presence !== saved.presence ||
+        customStatusEmoji !== saved.customStatusEmoji ||
+        customStatusText !== saved.customStatusText ||
+        bannerUrl !== saved.bannerUrl
+      ) {
+        await onUpdateProfile({
+          bio: bio.trim(),
+          presence,
+          customStatusEmoji: customStatusEmoji.trim(),
+          customStatusText: customStatusText.trim(),
+          bannerUrl,
+        });
+      }
+      setDraft({
+        ...draft,
+        bio: bio.trim(),
+        customStatusEmoji: customStatusEmoji.trim(),
+        customStatusText: customStatusText.trim(),
+        bannerUrl,
+      });
       toast("Đã lưu thay đổi");
     } catch (error) {
       toast(error.message, { tone: "info" });

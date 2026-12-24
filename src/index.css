@@ -35,7 +35,7 @@
   --text-label: #6b7280;
   --text-shadow: none;
 
-  --accent: #4f46e5;
+  --accent: #000000;
   --accent-gradient: linear-gradient(180deg, #111827 0%, #374151 100%);
   --danger: #ef4444;
   --online: #3ba55d;
@@ -60,16 +60,16 @@
 
   --seg-active: #ffffff;                 /* raised pill inside a segmented control */
   --seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
-  --selected-bg: rgba(79, 70, 229, 0.1); /* active channel / tab / row */
-  --selected-text: #4338ca;
-  --ring: rgba(79, 70, 229, 0.22);       /* focus ring */
+  --selected-bg: rgba(0, 0, 0, 0.1); /* active channel / tab / row */
+  --selected-text: #000000;
+  --ring: rgba(0, 0, 0, 0.22);       /* focus ring */
 
-  --avatar-bg: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
-  --avatar-text: #4338ca;
-  --avatar-border: rgba(79, 70, 229, 0.2);
+  --avatar-bg: linear-gradient(135deg, #111111 0%, #000000 100%);
+  --avatar-text: #ffffff;
+  --avatar-border: rgba(0, 0, 0, 0.2);
   --avatar-gap: #ffffff;                 /* ring that separates the status dot */
 
-  --banner-bg: linear-gradient(135deg, #c7d2fe 0%, #e9d5ff 55%, #fbcfe8 100%);
+  --banner-bg: linear-gradient(135deg, #000000 0%, #111111 55%, #000000 100%);
   --danger-text: #dc2626;                /* failed message text */
   --warn-icon: #d97706;
   --skeleton: rgba(15, 23, 42, 0.07);
@@ -107,7 +107,7 @@
   --text-label: #b0b0b0;
   --text-shadow: none;
 
-  --accent: #818cf8;
+  --accent: #000000;
   --accent-gradient: linear-gradient(180deg, #ffffff 0%, #c9ced9 100%);
 
   --tint-1: rgba(255, 255, 255, 0.065);

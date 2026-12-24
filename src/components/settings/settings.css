@@ -559,6 +559,12 @@ select.sinput {
   gap: 16px;
 }
 
+.sprofile__status-fields {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+}
+
 :root[data-theme="dark"] .saccount {
   background: transparent;
 }
@@ -597,6 +603,16 @@ select.sinput {
   border: 1px solid var(--line-1);
   border-radius: 12px;
   background: var(--tint-1);
+}
+
+.sprofile__banner {
+  width: 96px;
+  height: 64px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--banner-bg);
+  background-position: center;
+  background-size: cover;
 }
 
 :root[data-theme="dark"] .sprofile {

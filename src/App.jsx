@@ -13,7 +13,6 @@ import DmChat from "./components/home/DmChat";
 import FriendsPanel from "./components/home/FriendsPanel";
 import AuthScreen from "./components/auth/AuthScreen";
 import VoiceRoom from "./components/voice/VoiceRoom";
-import ShareScreenModal from "./components/voice/ShareScreenModal";
 import ConfirmDialog from "./components/common/ConfirmDialog";
 import CreateServerWizard from "./components/modals/server-wizard/CreateServerWizard";
 import JoinServerModal from "./components/modals/server-wizard/JoinServerModal";
@@ -76,9 +75,29 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     saveRoles,
     unban,
   } = useServers();
+
+  const openMemberDm = useCallback(async (userId) => {
+    try {
+      await home.openDmWithUser(userId);
+      setActiveServerId("home");
+      setDrawer(null);
+    } catch (error) {
+      toast(error.message, { tone: "info" });
+    }
+  }, [home.openDmWithUser, toast]);
+
+  const openProfileSettings = useCallback(() => {
+    setModal({ type: "userSettings", initialPage: "profile" });
+  }, []);
   const [prefs, setPreferences] = usePreferences();
   // You, as the settings screens and sidebars show you: the mock profile plus what the account knows
-  const me = { ...currentUser, email: user.email, bio: user.bio ?? currentUser.bio, avatarUrl: user.avatarUrl ?? null };
+  const me = {
+    ...currentUser,
+    email: user.email,
+    bio: user.bio ?? currentUser.bio,
+    avatarUrl: user.avatarUrl ?? null,
+    bannerUrl: user.bannerUrl ?? null,
+  };
 
   const realServers = servers.filter((server) => server.id !== "home" && server.kind !== "folder");
   const currentServer = realServers.find((server) => server.id === activeServerId) ?? realServers[0] ?? null;
@@ -378,22 +397,17 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     }
   };
 
-  const toggleShare = () => {
+  const toggleShare = async () => {
     if (voice.sharing) {
       voice.stopShare();
       toast("Đã dừng chia sẻ màn hình", { tone: "info" });
     } else {
-      setModal({ type: "shareScreen" });
-    }
-  };
-
-  const handleStartShare = async (options) => {
-    try {
-      await voice.startShare(options);
-      setModal(null);
-      toast("Bắt đầu phát trực tiếp");
-    } catch (error) {
-      toast(error.message, { tone: "info" });
+      try {
+        await voice.startShare();
+        toast("Bắt đầu phát trực tiếp");
+      } catch (error) {
+        toast(error.message, { tone: "info" });
+      }
     }
   };
 
@@ -538,14 +552,46 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
               onChangeNotify={(level) => setNotify(storeKey, level)}
             />
           )}
-          {currentServer && !compact && membersOpen && <MemberList serverId={currentServer.id} />}
+          {currentServer && !compact && membersOpen && (
+            <MemberList
+              serverId={currentServer.id}
+              friends={home.friends}
+              onOpenDm={openMemberDm}
+              onSendFriendRequest={home.sendRequestToUser}
+              onAcceptFriend={home.acceptRequest}
+              onRemoveFriend={home.removeRelation}
+              onBlock={home.blockRelation}
+              onReport={home.reportUser}
+              onEditProfile={openProfileSettings}
+              allMembers={members}
+              servers={servers}
+              notes={home.notes}
+              onSaveNote={home.saveNote}
+              onLoadMutualFriends={home.getMutualFriends}
+            />
+          )}
         </div>
 
         {compact && drawer === "members" && !inHome && !showVoice && (
           <>
             <div className="drawer-scrim" aria-hidden="true" onClick={() => setDrawer(null)} />
             <div className="drawer drawer--right">
-              <MemberList serverId={currentServer.id} />
+              <MemberList
+                serverId={currentServer.id}
+                friends={home.friends}
+                onOpenDm={openMemberDm}
+                onSendFriendRequest={home.sendRequestToUser}
+                onAcceptFriend={home.acceptRequest}
+                onRemoveFriend={home.removeRelation}
+                onBlock={home.blockRelation}
+                onReport={home.reportUser}
+                onEditProfile={openProfileSettings}
+                allMembers={members}
+                servers={servers}
+                notes={home.notes}
+                onSaveNote={home.saveNote}
+                onLoadMutualFriends={home.getMutualFriends}
+              />
             </div>
           </>
         )}
@@ -562,7 +608,10 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
             userSettings={voice.userSettings}
             localStream={voice.localStream}
             remoteStreams={voice.remoteStreams}
+            remoteScreenStreams={voice.remoteScreenStreams}
+            screenSharingIds={voice.screenSharingIds}
             screenStream={voice.screenStream}
+            supportsScreenShare={voice.supportsScreenShare}
             outputDevice={voice.outputDevice}
             error={voice.error}
             onToggleMute={toggleMute}
@@ -654,7 +703,13 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
         />
       )}
       {modal?.type === "userSettings" && (
-        <UserSettings user={me} onUpdateProfile={onUpdateProfile} onSignOut={onSignOut} onClose={closeModal} />
+        <UserSettings
+          user={me}
+          initialPage={modal.initialPage}
+          onUpdateProfile={onUpdateProfile}
+          onSignOut={onSignOut}
+          onClose={closeModal}
+        />
       )}
       {modal?.type === "serverSettings" && settingsServer && (
         <ServerSettings
@@ -700,7 +755,6 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           onClose={closeModal}
         />
       )}
-      {modal?.type === "shareScreen" && <ShareScreenModal onClose={closeModal} onStart={handleStartShare} />}
       {modal?.type === "switcher" && <QuickSwitcher items={switcherItems} onClose={closeModal} />}
     </div>
   );
