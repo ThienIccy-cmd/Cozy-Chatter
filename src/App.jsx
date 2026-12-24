@@ -28,7 +28,6 @@ import { useAppBadge } from "./hooks/useAppBadge";
 import { useAuth } from "./hooks/useAuth";
 import { useChatMessages } from "./hooks/useChatMessages";
 import { useConnection } from "./hooks/useConnection";
-import { useFirstLoad } from "./hooks/useFirstLoad";
 import { useMediaQuery } from "./hooks/useMediaQuery";
 import {
   UI_SCALE_MAX,
@@ -108,7 +107,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
 
   const storeKey = currentServer && activeChannel ? `${currentServer.id}/${activeChannel.id}` : "none";
   const chat = useChatMessages(storeKey, () => onlineRef.current);
-  const loadingMessages = useFirstLoad(storeKey, 500);
+  const loadingMessages = chat.loading;
 
   const [unread, setUnread] = useState({}); // storeKey -> { count, mentions }
 

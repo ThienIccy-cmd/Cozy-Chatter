@@ -11,6 +11,9 @@ export default function ChatArea({ storeKey, chat, channel, loading, membersOpen
   const {
     messages,
     firstUnreadId,
+    hasMore,
+    loadingOlder,
+    loadOlder,
     sendMessage,
     retryMessage,
     editMessage,
@@ -132,7 +135,18 @@ export default function ChatArea({ storeKey, chat, channel, loading, membersOpen
 
       <div className="chat__body">
         <div className="chat__main">
-          <MessageList key={`list-${storeKey}`} loading={loading} flashId={flashId} channelName={channel.name} messages={messages} firstUnreadId={firstUnreadId} actions={actions} />
+          <MessageList
+            key={`list-${storeKey}`}
+            loading={loading}
+            loadingOlder={loadingOlder}
+            hasMore={hasMore}
+            onLoadOlder={loadOlder}
+            flashId={flashId}
+            channelName={channel.name}
+            messages={messages}
+            firstUnreadId={firstUnreadId}
+            actions={actions}
+          />
 
           <Composer
             key={`composer-${storeKey}`}
