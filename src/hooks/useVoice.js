@@ -5,6 +5,12 @@ import { usePreferences } from "./usePreferences";
 
 const ICE_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
 
+export const SHARE_QUALITY = {
+  "720p30": { width: 1280, height: 720, fps: 30, bitrate: 2_500_000 },
+  "1080p30": { width: 1920, height: 1080, fps: 30, bitrate: 4_500_000 },
+  "1080p60": { width: 1920, height: 1080, fps: 60, bitrate: 8_000_000 },
+};
+
 export function useVoice() {
   const [prefs] = usePreferences();
   const [session, setSession] = useState(null);
@@ -29,10 +35,15 @@ export function useVoice() {
   const pendingCandidatesRef = useRef(new Map());
   const remoteStreamsRef = useRef(new Map());
   const remoteScreenStreamsRef = useRef(new Map());
-  const remoteScreenSharingIdsRef = useRef(new Set());
   const audioContextRef = useRef(null);
   const analysersRef = useRef(new Map());
-  const screenDiagnosticRef = useRef(null);
+  const remoteMediaRef = useRef(new Map()); // peerId -> Map(streamId -> MediaStream)
+  const screenIdRef = useRef(new Map()); // peerId -> id of the stream that is their screen
+  const makingOfferRef = useRef(new Set());
+  const ignoredOfferRef = useRef(new Set());
+  const cameraBusyRef = useRef(false);
+  const qualityRef = useRef("1080p30");
+  const [quality, setQualityState] = useState("1080p30");
 
   const connectAnalyser = useCallback((id, stream) => {
     if (!stream?.getAudioTracks().length) return;
@@ -55,38 +66,57 @@ export function useVoice() {
     });
   }, []);
 
-  const setRemoteStream = useCallback((id, stream) => {
-    remoteStreamsRef.current.set(id, stream);
+  // Sort a peer's incoming streams into camera/voice and screen. Safe to call again whenever
+  // tracks or the screen id change, so the order of signals and tracks does not matter.
+  const publishRemote = useCallback((id) => {
+    const streams = [...(remoteMediaRef.current.get(id)?.values() ?? [])]
+      .filter((stream) => stream.getTracks().length);
+    const screenId = screenIdRef.current.get(id);
+    const screen = streams.find((stream) => stream.id === screenId);
+    const voice = streams.find((stream) => stream.id !== screenId);
+
+    if (voice) {
+      // Audio can arrive after video on the same stream, so also connect when still missing
+      if (remoteStreamsRef.current.get(id) !== voice || !analysersRef.current.has(id)) connectAnalyser(id, voice);
+      remoteStreamsRef.current.set(id, voice);
+    } else {
+      remoteStreamsRef.current.delete(id);
+    }
+    if (screen) remoteScreenStreamsRef.current.set(id, screen);
+    else remoteScreenStreamsRef.current.delete(id);
+
     setRemoteStreams(Object.fromEntries(remoteStreamsRef.current));
-    connectAnalyser(id, stream);
+    setRemoteScreenStreams(Object.fromEntries(remoteScreenStreamsRef.current));
+    setRemoteScreenSharingIds([...screenIdRef.current.keys()]);
   }, [connectAnalyser]);
 
-  const removeRemoteScreenStream = useCallback((id) => {
-    remoteScreenStreamsRef.current.delete(id);
-    remoteScreenSharingIdsRef.current.delete(id);
-    setRemoteScreenStreams(Object.fromEntries(remoteScreenStreamsRef.current));
-    setRemoteScreenSharingIds([...remoteScreenSharingIdsRef.current]);
-  }, []);
+  const setScreenId = useCallback((id, streamId) => {
+    screenIdRef.current.set(id, streamId);
+    publishRemote(id);
+  }, [publishRemote]);
 
-  const setRemoteScreenStream = useCallback((id, stream) => {
-    remoteScreenStreamsRef.current.set(id, stream);
-    setRemoteScreenStreams(Object.fromEntries(remoteScreenStreamsRef.current));
-  }, []);
+  const removeRemoteScreenStream = useCallback((id) => {
+    remoteMediaRef.current.get(id)?.delete(screenIdRef.current.get(id));
+    screenIdRef.current.delete(id);
+    publishRemote(id);
+  }, [publishRemote]);
 
   const removePeer = useCallback((id) => {
     const peer = peersRef.current.get(id);
     peersRef.current.delete(id);
     peer?.close();
     pendingCandidatesRef.current.delete(id);
-    remoteStreamsRef.current.delete(id);
-    removeRemoteScreenStream(id);
-    setRemoteStreams(Object.fromEntries(remoteStreamsRef.current));
+    makingOfferRef.current.delete(id);
+    ignoredOfferRef.current.delete(id);
+    remoteMediaRef.current.delete(id);
+    screenIdRef.current.delete(id);
+    publishRemote(id);
     setOthers((all) => all.filter((person) => person.id !== id));
 
     const analyser = analysersRef.current.get(id);
     analyser?.source.disconnect();
     analysersRef.current.delete(id);
-  }, [removeRemoteScreenStream]);
+  }, [publishRemote]);
 
   const cleanupCall = useCallback(() => {
     if (channelRef.current && supabase) {
@@ -99,14 +129,15 @@ export function useVoice() {
     pendingCandidatesRef.current.clear();
     remoteStreamsRef.current.clear();
     remoteScreenStreamsRef.current.clear();
-    remoteScreenSharingIdsRef.current.clear();
+    remoteMediaRef.current.clear();
+    screenIdRef.current.clear();
+    makingOfferRef.current.clear();
+    ignoredOfferRef.current.clear();
 
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     screenStreamRef.current?.getTracks().forEach((track) => track.stop());
     screenStreamRef.current = null;
-    clearInterval(screenDiagnosticRef.current);
-    screenDiagnosticRef.current = null;
 
     analysersRef.current.forEach(({ source }) => source.disconnect());
     analysersRef.current.clear();
@@ -149,20 +180,38 @@ export function useVoice() {
   }, []);
 
   const negotiate = useCallback(async (remoteId, peer) => {
-    if (peer.signalingState !== "stable") return;
+    if (peer.signalingState !== "stable" || makingOfferRef.current.has(remoteId)) return;
     try {
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
+      makingOfferRef.current.add(remoteId);
+      await peer.setLocalDescription();
       await sendSignal({
         from: currentUser.id,
         to: remoteId,
-        type: "offer",
+        type: peer.localDescription.type,
         sdp: peer.localDescription,
+        screenStreamId: screenStreamRef.current?.id ?? null,
       });
     } catch (signalError) {
       setError(signalError.message);
+    } finally {
+      makingOfferRef.current.delete(remoteId);
     }
   }, [sendSignal]);
+
+  // Keep a shared screen sharp: cap the bitrate and drop frames before resolution
+  const tuneScreenSenders = useCallback((peer) => {
+    const track = screenStreamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    peer.getSenders()
+      .filter((sender) => sender.track === track)
+      .forEach((sender) => {
+        const params = sender.getParameters();
+        if (!params.encodings?.length) return;
+        params.encodings[0].maxBitrate = SHARE_QUALITY[qualityRef.current].bitrate;
+        params.degradationPreference = "maintain-resolution";
+        sender.setParameters(params).catch((tuneError) => console.warn(tuneError));
+      });
+  }, []);
 
   const createPeer = useCallback((remoteId) => {
     const existing = peersRef.current.get(remoteId);
@@ -196,13 +245,15 @@ export function useVoice() {
 
     peer.ontrack = ({ streams, track }) => {
       const stream = streams[0] ?? new MediaStream([track]);
-      const isScreen = remoteScreenSharingIdsRef.current.has(remoteId) || track.contentHint === "detail";
-      if (isScreen) {
-        setRemoteScreenStream(remoteId, stream);
-        track.onended = () => removeRemoteScreenStream(remoteId);
-      } else {
-        setRemoteStream(remoteId, stream);
-      }
+      const known = remoteMediaRef.current.get(remoteId) ?? new Map();
+      known.set(stream.id, stream);
+      remoteMediaRef.current.set(remoteId, known);
+      stream.onremovetrack = () => publishRemote(remoteId);
+      publishRemote(remoteId);
+    };
+
+    peer.onsignalingstatechange = () => {
+      if (peer.signalingState === "stable") tuneScreenSenders(peer);
     };
 
     peer.onnegotiationneeded = () => {
@@ -217,13 +268,12 @@ export function useVoice() {
     };
 
     return peer;
-  }, [negotiate, removePeer, removeRemoteScreenStream, sendSignal, setRemoteScreenStream, setRemoteStream]);
+  }, [negotiate, publishRemote, removePeer, sendSignal, tuneScreenSenders]);
 
   const handleSignal = useCallback(async (payload) => {
     if (payload.to && payload.to !== currentUser.id) return;
     if (payload.type === "screen-start" && payload.from !== currentUser.id) {
-      remoteScreenSharingIdsRef.current.add(payload.from);
-      setRemoteScreenSharingIds([...remoteScreenSharingIdsRef.current]);
+      setScreenId(payload.from, payload.streamId);
       return;
     }
     if (payload.type === "screen-stop" && payload.from !== currentUser.id) {
@@ -232,39 +282,52 @@ export function useVoice() {
     }
     if (payload.to !== currentUser.id) return;
 
+    const from = payload.from;
     let peer;
     try {
-      peer = createPeer(payload.from);
+      peer = createPeer(from);
 
-      if (payload.type === "offer") {
-        await peer.setRemoteDescription({ type: "offer", sdp: payload.sdp.sdp });
-        const candidates = pendingCandidatesRef.current.get(payload.from) ?? [];
+      if (payload.type === "offer" || payload.type === "answer") {
+        // Both sides may offer at once: the "polite" one gives way, the other ignores
+        const collision = payload.type === "offer"
+          && (makingOfferRef.current.has(from) || peer.signalingState !== "stable");
+        if (collision && currentUser.id > from) {
+          ignoredOfferRef.current.add(from);
+          return;
+        }
+        ignoredOfferRef.current.delete(from);
+        if (payload.screenStreamId) setScreenId(from, payload.screenStreamId);
+        await peer.setRemoteDescription({ type: payload.type, sdp: payload.sdp.sdp });
+
+        const candidates = pendingCandidatesRef.current.get(from) ?? [];
+        pendingCandidatesRef.current.delete(from);
         await Promise.all(candidates.map((candidate) => peer.addIceCandidate(candidate)));
-        pendingCandidatesRef.current.delete(payload.from);
 
-        const answer = await peer.createAnswer();
-        await peer.setLocalDescription(answer);
-        await sendSignal({
-          from: currentUser.id,
-          to: payload.from,
-          type: "answer",
-          sdp: peer.localDescription,
-        });
-      } else if (payload.type === "answer") {
-        await peer.setRemoteDescription({ type: "answer", sdp: payload.sdp.sdp });
+        if (payload.type === "offer") {
+          await peer.setLocalDescription();
+          await sendSignal({
+            from: currentUser.id,
+            to: from,
+            type: "answer",
+            sdp: peer.localDescription,
+            screenStreamId: screenStreamRef.current?.id ?? null,
+          });
+        }
       } else if (payload.type === "candidate") {
         if (peer.remoteDescription) {
-          await peer.addIceCandidate(payload.candidate);
+          await peer.addIceCandidate(payload.candidate).catch((candidateError) => {
+            if (!ignoredOfferRef.current.has(from)) throw candidateError;
+          });
         } else {
-          const candidates = pendingCandidatesRef.current.get(payload.from) ?? [];
+          const candidates = pendingCandidatesRef.current.get(from) ?? [];
           candidates.push(payload.candidate);
-          pendingCandidatesRef.current.set(payload.from, candidates);
+          pendingCandidatesRef.current.set(from, candidates);
         }
       }
     } catch (signalError) {
       setError(signalError.message);
     }
-  }, [createPeer, removeRemoteScreenStream, sendSignal]);
+  }, [createPeer, removeRemoteScreenStream, sendSignal, setScreenId]);
 
   const createOffer = useCallback(async (remoteId) => {
     try {
@@ -280,14 +343,15 @@ export function useVoice() {
     if (!channel) return;
 
     const peerIds = Object.keys(channel.presenceState()).filter((id) => id !== currentUser.id);
-    setOthers(peerIds.map((id) => ({ id, muted: false })));
+    const state = channel.presenceState();
+    setOthers(peerIds.map((id) => ({ id, muted: Boolean(state[id]?.at(-1)?.muted) })));
 
     peerIds.forEach((id) => {
-      if (currentUser.id > id) {
+      if (currentUser.id > id && !peersRef.current.has(id)) {
         void createOffer(id);
       }
       if (screenStreamRef.current) {
-        void sendSignal({ from: currentUser.id, to: id, type: "screen-start" });
+        void sendSignal({ from: currentUser.id, to: id, type: "screen-start", streamId: screenStreamRef.current.id });
       }
     });
   }, [createOffer, sendSignal]);
@@ -330,8 +394,9 @@ export function useVoice() {
         void handleSignal(payload);
       });
       channel.on("presence", { event: "sync" }, syncPresence);
-      channel.on("presence", { event: "leave" }, ({ leftPresences }) => {
-        leftPresences.forEach(({ id }) => removePeer(id));
+      channel.on("presence", { event: "leave" }, ({ key, currentPresences }) => {
+        // Updating your mute state also emits "leave": only drop people who are really gone
+        if (!currentPresences?.length) removePeer(key);
       });
 
       await new Promise((resolve, reject) => {
@@ -380,8 +445,13 @@ export function useVoice() {
     if (!session) return undefined;
 
     let frame;
+    let speaker = null;
+    const lastHeard = new Map(); // id -> time of the last loud frame
+    const HOLD_MS = 450; // stay lit through breaths and gaps between words
     const tick = () => {
-      let nextSpeaker = null;
+      const now = performance.now();
+      const threshold = prefs.micSensitivity / 160;
+      let loudest = null;
       let highest = 0;
       analysersRef.current.forEach(({ analyser, data }, id) => {
         analyser.getByteTimeDomainData(data);
@@ -390,12 +460,20 @@ export function useVoice() {
           peak = Math.max(peak, Math.abs(value - 128));
         }
         const level = peak / 128;
-        if (level * 160 >= prefs.micSensitivity && level > highest) {
+        // Starting needs the full threshold, carrying on only needs 60% of it
+        const talking = now - (lastHeard.get(id) ?? -Infinity) < HOLD_MS;
+        if (level <= 0.01 || level < threshold * (talking ? 0.6 : 1)) return;
+        lastHeard.set(id, now);
+        if (level > highest) {
           highest = level;
-          nextSpeaker = id;
+          loudest = id;
         }
       });
-      setSpeakingId((current) => current === nextSpeaker ? current : nextSpeaker);
+      // Keep the current speaker until they pause, so two voices do not swap the icon back and forth
+      const held = speaker !== null && analysersRef.current.has(speaker)
+        && now - lastHeard.get(speaker) < HOLD_MS;
+      if (!held) speaker = loudest;
+      setSpeakingId(speaker);
       frame = requestAnimationFrame(tick);
     };
 
@@ -435,6 +513,9 @@ export function useVoice() {
       throw new Error("Chưa tham gia cuộc gọi.");
     }
 
+    if (cameraBusyRef.current) return;
+    cameraBusyRef.current = true;
+    try {
     if (cameraOn) {
       const track = streamRef.current.getVideoTracks()[0];
       if (track) {
@@ -462,7 +543,10 @@ export function useVoice() {
       setCameraOn(true);
     }
 
-    setLocalStream(new MediaStream(streamRef.current.getTracks()));
+    if (streamRef.current) setLocalStream(new MediaStream(streamRef.current.getTracks()));
+    } finally {
+      cameraBusyRef.current = false;
+    }
   }, [cameraOn]);
 
   const stopShare = useCallback(() => {
@@ -479,8 +563,6 @@ export function useVoice() {
       track.stop();
     });
     screenStreamRef.current = null;
-    clearInterval(screenDiagnosticRef.current);
-    screenDiagnosticRef.current = null;
     setScreenStream(null);
     setSharing(null);
   }, [sendSignal]);
@@ -490,11 +572,12 @@ export function useVoice() {
       throw new Error("Trình duyệt không hỗ trợ chia sẻ màn hình.");
     }
     stopShare();
+    const { width, height, fps } = SHARE_QUALITY[qualityRef.current];
     const constraints = {
       video: {
-        frameRate: { ideal: 60, max: 60 },
-        width: { max: 1920 },
-        height: { max: 1080 },
+        frameRate: { ideal: fps, max: fps },
+        width: { max: width },
+        height: { max: height },
       },
       audio: true,
     };
@@ -512,29 +595,33 @@ export function useVoice() {
       stream.getTracks().forEach((item) => item.stop());
       throw new Error("Không thể bắt đầu chia sẻ màn hình.");
     }
-    const logCapture = () => {
-      const settings = track.getSettings();
-      console.info("[screen-share:capture]", {
-        width: settings.width,
-        height: settings.height,
-        displaySurface: settings.displaySurface,
-        frameRate: settings.frameRate,
-      });
-    };
-    logCapture();
-    clearInterval(screenDiagnosticRef.current);
-    screenDiagnosticRef.current = setInterval(logCapture, 1000);
-
     screenStreamRef.current = stream;
-    track.contentHint = "detail";
+    track.contentHint = fps > 30 ? "motion" : "detail";
     setScreenStream(stream);
     setSharing({ hasAudio: stream.getAudioTracks().length > 0 });
-    await sendSignal({ from: currentUser.id, type: "screen-start" });
+    await sendSignal({ from: currentUser.id, type: "screen-start", streamId: stream.id });
     stream.getTracks().forEach((item) => {
       peersRef.current.forEach((peer) => peer.addTrack(item, stream));
       item.onended = stopShare;
     });
   }, [sendSignal, stopShare]);
+
+  // Can be changed while live, without picking the window again
+  const setQuality = useCallback(async (next) => {
+    const preset = SHARE_QUALITY[next];
+    if (!preset) return;
+    qualityRef.current = next;
+    setQualityState(next);
+    const track = screenStreamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    track.contentHint = preset.fps > 30 ? "motion" : "detail";
+    await track.applyConstraints({
+      width: { max: preset.width },
+      height: { max: preset.height },
+      frameRate: { max: preset.fps },
+    });
+    peersRef.current.forEach(tuneScreenSenders);
+  }, [tuneScreenSenders]);
 
   const setUserVolume = useCallback((id, volume) => {
     setUserSettings((all) => ({
@@ -555,6 +642,13 @@ export function useVoice() {
   }, [deafened]);
 
   const selfMuted = muted || deafened;
+
+  // Tell the others when your mic goes on or off
+  useEffect(() => {
+    const channel = channelRef.current;
+    if (channel?.state !== "joined") return;
+    void channel.track({ id: currentUser.id, name: currentUser.name, muted: selfMuted });
+  }, [selfMuted]);
 
   const participants = useMemo(() => {
     if (!session) return [];
@@ -595,6 +689,8 @@ export function useVoice() {
     toggleCamera,
     startShare,
     stopShare,
+    quality,
+    setQuality,
     setUserVolume,
     toggleLocalMute,
   };

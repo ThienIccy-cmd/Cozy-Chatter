@@ -13,6 +13,7 @@ import DmChat from "./components/home/DmChat";
 import FriendsPanel from "./components/home/FriendsPanel";
 import AuthScreen from "./components/auth/AuthScreen";
 import VoiceRoom from "./components/voice/VoiceRoom";
+import CallBar from "./components/voice/CallBar";
 import ConfirmDialog from "./components/common/ConfirmDialog";
 import CreateServerWizard from "./components/modals/server-wizard/CreateServerWizard";
 import JoinServerModal from "./components/modals/server-wizard/JoinServerModal";
@@ -37,7 +38,8 @@ import {
 import { useHome } from "./hooks/useHome";
 import { useServers } from "./hooks/useServers";
 import { useVoice } from "./hooks/useVoice";
-import { playNotificationSound } from "./utils/sound";
+import { useMessageSound } from "./hooks/useMessageSound";
+import { playCallSound } from "./utils/sound";
 
 const omit = (object, key) => {
   const { [key]: _removed, ...rest } = object;
@@ -162,6 +164,13 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
   const viewingKey = inHome || showVoiceRoom ? null : storeKey;
   const live = useRef({});
   live.current = { viewingKey, notifyFor, channels, prefs };
+  useMessageSound({
+    enabled: prefs.notifySound,
+    viewingKey,
+    viewingDmId: inHome && !showVoiceRoom ? home.activeDmId : null,
+    channels,
+    notifyFor,
+  });
 
   useEffect(() => {
     if (viewingKey) setUnread((all) => (all[viewingKey] ? omit(all, viewingKey) : all));
@@ -411,6 +420,34 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     }
   };
 
+  // Ctrl+Shift+E toggles the camera while in a call
+  useEffect(() => {
+    if (!voice.session) return undefined;
+    const handleKey = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.repeat) return;
+      if (event.key.toLowerCase() !== "e") return;
+      event.preventDefault();
+      toggleCamera();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  });
+
+  // Sounds for people joining, leaving and going live
+  const callRef = useRef({ inCall: false, people: [], live: [] });
+  useEffect(() => {
+    const inCall = Boolean(voice.session);
+    const people = inCall ? voice.participants.filter((p) => !p.self).map((p) => p.id) : [];
+    const live = inCall ? voice.screenSharingIds : [];
+    const before = callRef.current;
+    callRef.current = { inCall, people, live };
+    if (inCall !== before.inCall) playCallSound(inCall ? "join" : "leave"); // yourself
+    else if (!inCall) return;
+    else if (live.some((id) => !before.live.includes(id))) playCallSound("stream");
+    else if (people.some((id) => !before.people.includes(id))) playCallSound("join");
+    else if (before.people.some((id) => !people.includes(id))) playCallSound("leave");
+  }, [voice.session, voice.participants, voice.screenSharingIds]);
+
   // Ctrl+M toggles the mic from anywhere in the app
   useEffect(() => {
     const handleKey = (event) => {
@@ -596,7 +633,9 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           </>
         )}
 
-        {showVoiceRoom && (
+        {voice.session && (
+          // Stays mounted while hidden so the call audio keeps playing
+          <div style={{ display: showVoiceRoom ? "contents" : "none" }}>
           <VoiceRoom
             channelName={voice.session.channelName}
             participants={voice.participants}
@@ -618,6 +657,8 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
             onToggleDeafen={toggleDeafen}
             onToggleCamera={toggleCamera}
             onShare={toggleShare}
+            quality={voice.quality}
+            onQuality={(next) => voice.setQuality(next).catch((error) => toast(error.message, { tone: "info" }))}
             onLeave={leaveVoice}
             onChat={
               showDmVoice
@@ -626,6 +667,22 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
             }
             onUserVolume={voice.setUserVolume}
             onUserLocalMute={voice.toggleLocalMute}
+          />
+          </div>
+        )}
+
+        {voice.session && !showVoiceRoom && (
+          <CallBar
+            voice={voice}
+            onOpen={() => {
+              if (voice.session.type === "dm") goDm(voice.session.dmId);
+              else setActiveServerId(voice.session.serverId);
+              setVoiceOpen(true);
+            }}
+            onToggleMute={toggleMute}
+            onToggleCamera={toggleCamera}
+            onShare={toggleShare}
+            onLeave={leaveVoice}
           />
         )}
 
