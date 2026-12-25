@@ -8,6 +8,7 @@ import {
   MicOff,
   Monitor,
   MonitorUp,
+  PictureInPicture2,
   MessageSquare,
   PhoneOff,
   Video,
@@ -23,40 +24,23 @@ import "./voice.css";
 
 const columnsFor = (count) => (count <= 1 ? 1 : count <= 4 ? 2 : 3);
 
-function Media({ stream, muted, volume = 1, outputDevice, className = "tile__media", diagnose = false }) {
+function Media({ stream, muted, volume = 1, outputDevice, className = "tile__media" }) {
   const mediaRef = useRef(null);
 
   useEffect(() => {
     const media = mediaRef.current;
     if (!media) return undefined;
     media.srcObject = stream;
-    media.volume = muted ? 0 : volume / 100;
+    media.volume = muted ? 0 : Math.min(volume / 100, 1); // the element rejects values above 1
     if (media.setSinkId) {
       void media.setSinkId(outputDevice || "").catch((error) => {
         console.error("Không chọn được thiết bị đầu ra:", error);
       });
     }
-    const logView = () => {
-      if (!diagnose) return;
-      console.info("[screen-share:view]", {
-        videoWidth: media.videoWidth,
-        videoHeight: media.videoHeight,
-        clientWidth: media.clientWidth,
-        clientHeight: media.clientHeight,
-      });
-    };
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(logView);
-    media.addEventListener("loadedmetadata", logView);
-    media.addEventListener("resize", logView);
-    observer?.observe(media);
-    logView();
     return () => {
-      observer?.disconnect();
-      media.removeEventListener("loadedmetadata", logView);
-      media.removeEventListener("resize", logView);
       media.srcObject = null;
     };
-  }, [stream, muted, outputDevice, volume, diagnose]);
+  }, [stream, muted, outputDevice, volume]);
 
   return (
     <video
@@ -103,6 +87,15 @@ function Tile({ tile, speaking, settings, screenSettings, cameraOn, deafened, st
     onOpenVolume(person, rect.left + rect.width / 2, rect.top + rect.height / 2);
   };
 
+  const togglePip = async () => {
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await tileRef.current?.querySelector("video")?.requestPictureInPicture();
+    } catch (error) {
+      console.error("Không mở được cửa sổ nổi:", error);
+    }
+  };
+
   const label = isScreen ? `${person.name} (Màn hình)` : person.name;
   const toggleFullscreen = async () => {
     try {
@@ -125,6 +118,7 @@ function Tile({ tile, speaking, settings, screenSettings, cameraOn, deafened, st
       tabIndex={0}
       aria-label={label}
       onContextMenu={openAt}
+      onDoubleClick={isScreen && canFullscreen ? toggleFullscreen : undefined}
       onKeyDown={openFromKeyboard}
     >
       {isScreen ? (
@@ -135,7 +129,6 @@ function Tile({ tile, speaking, settings, screenSettings, cameraOn, deafened, st
               muted={participant.self || deafened || screenMuted}
               volume={screenSettings?.volume ?? 100}
               outputDevice={participant.self ? "" : outputDevice}
-              diagnose
             />
           ) : (
             <div className="tile__screen" aria-hidden="true">
@@ -155,6 +148,11 @@ function Tile({ tile, speaking, settings, screenSettings, cameraOn, deafened, st
             >
               <Volume2 size={16} strokeWidth={1.8} />
             </button>
+            {hasVideo && document.pictureInPictureEnabled && (
+              <button className="tile__action" type="button" aria-label="Xem trong cửa sổ nổi" onClick={togglePip}>
+                <PictureInPicture2 size={16} strokeWidth={1.8} />
+              </button>
+            )}
             {canFullscreen && (
               <button
                 className="tile__action"
@@ -242,6 +240,8 @@ export default function VoiceRoom({
   onToggleDeafen,
   onToggleCamera,
   onShare,
+  quality,
+  onQuality,
   onLeave,
   onChat,
   onUserVolume,
@@ -353,19 +353,31 @@ export default function VoiceRoom({
 
       <div className="voice__controls">
         <div className="voice__bar" role="toolbar" aria-label="Điều khiển cuộc gọi">
-          <ControlButton label={muted ? "Bật micro" : "Tắt micro"} off={muted || deafened} onClick={onToggleMute}>
+          <ControlButton label={muted ? "Bật micro (Ctrl+M)" : "Tắt micro (Ctrl+M)"} off={muted || deafened} onClick={onToggleMute}>
             <MicIcon size={18} strokeWidth={1.8} />
           </ControlButton>
           <ControlButton label={deafened ? "Bật âm thanh" : "Tắt âm thanh"} off={deafened} onClick={onToggleDeafen}>
             <HeadphoneIcon size={18} strokeWidth={1.8} />
           </ControlButton>
-          <ControlButton label={cameraOn ? "Tắt camera" : "Bật camera"} pressed={cameraOn} onClick={onToggleCamera}>
+          <ControlButton label={cameraOn ? "Tắt camera (Ctrl+Shift+E)" : "Bật camera (Ctrl+Shift+E)"} pressed={cameraOn} onClick={onToggleCamera}>
             <CameraIcon size={18} strokeWidth={1.8} />
           </ControlButton>
           {supportsScreenShare && (
             <ControlButton label={sharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"} pressed={Boolean(sharing)} onClick={onShare}>
               <MonitorUp size={18} strokeWidth={1.8} />
             </ControlButton>
+          )}
+          {sharing && (
+            <select
+              className="voice__quality"
+              aria-label="Chất lượng stream"
+              value={quality}
+              onChange={(event) => onQuality(event.target.value)}
+            >
+              <option value="720p30">720p 30fps</option>
+              <option value="1080p30">1080p 30fps</option>
+              <option value="1080p60">1080p 60fps</option>
+            </select>
           )}
           <ControlButton label="Rời cuộc gọi" danger onClick={onLeave}>
             <PhoneOff size={18} strokeWidth={1.8} />
