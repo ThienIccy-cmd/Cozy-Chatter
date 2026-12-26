@@ -150,6 +150,7 @@ export default function ChatArea({ storeKey, chat, channel, loading, membersOpen
 
           <Composer
             key={`composer-${storeKey}`}
+            roomId={storeKey}
             channelName={channel.name}
             mode={mode}
             onSubmit={handleSubmit}

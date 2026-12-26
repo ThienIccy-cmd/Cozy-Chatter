@@ -23,7 +23,7 @@ import QuickSwitcher from "./components/modals/QuickSwitcher";
 import UserSettings from "./components/settings/UserSettings";
 import ServerSettings from "./components/settings/ServerSettings";
 import ChannelSettings from "./components/settings/ChannelSettings";
-import { currentUser, members } from "./data/session";
+import { currentUser, members, users } from "./data/session";
 import { useAppBadge } from "./hooks/useAppBadge";
 import { useAuth } from "./hooks/useAuth";
 import { useChatMessages } from "./hooks/useChatMessages";
@@ -38,8 +38,9 @@ import {
 import { useHome } from "./hooks/useHome";
 import { useServers } from "./hooks/useServers";
 import { useVoice } from "./hooks/useVoice";
-import { useMessageSound } from "./hooks/useMessageSound";
+import { useIncomingMessages } from "./hooks/useIncomingMessages";
 import { playCallSound } from "./utils/sound";
+import { notifyWhenAway } from "./utils/desktopNotify";
 
 const omit = (object, key) => {
   const { [key]: _removed, ...rest } = object;
@@ -164,13 +165,41 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
   const viewingKey = inHome || showVoiceRoom ? null : storeKey;
   const live = useRef({});
   live.current = { viewingKey, notifyFor, channels, prefs };
-  useMessageSound({
-    enabled: prefs.notifySound,
+  const viewingDmId = inHome && !showVoiceRoom ? home.activeDmId : null;
+  useIncomingMessages({
+    soundEnabled: prefs.notifySound,
     viewingKey,
-    viewingDmId: inHome && !showVoiceRoom ? home.activeDmId : null,
+    viewingDmId,
     channels,
     notifyFor,
+    onDm: (id) => home.setUnreadFlag(id, true),
+    onAlert: ({ row, channelName }) => {
+      if (!prefs.notifyDesktop) return;
+      const name = users[row.author_id]?.name ?? "Tin nhắn mới";
+      void notifyWhenAway(channelName ? `${name} (#${channelName})` : name, row.text?.slice(0, 140) || "Đã gửi một tệp");
+    },
+    onChannel: ({ row, serverId, key, channelName, mentioned, alert }) => {
+      setUnread((all) => {
+        const before = all[key] ?? { count: 0, mentions: 0 };
+        return { ...all, [key]: { count: before.count + 1, mentions: before.mentions + (mentioned ? 1 : 0) } };
+      });
+      if (!alert || !prefs.notifyDesktop || !users[row.author_id]) return;
+      const notice = {
+        id: row.id,
+        authorId: row.author_id,
+        text: row.text || "Đã gửi một tệp",
+        serverId,
+        channelId: row.channel_id,
+        channelName,
+        storeKey: key,
+      };
+      setNotices((list) => [notice, ...list.filter((item) => item.id !== notice.id)].slice(0, 3));
+    },
   });
+
+  useEffect(() => {
+    if (viewingDmId) home.setUnreadFlag(viewingDmId, false);
+  }, [viewingDmId, home.setUnreadFlag]);
 
   useEffect(() => {
     if (viewingKey) setUnread((all) => (all[viewingKey] ? omit(all, viewingKey) : all));
