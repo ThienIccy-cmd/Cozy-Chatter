@@ -21,6 +21,7 @@ import Avatar from "../common/Avatar";
 import Tooltip from "../common/Tooltip";
 import UserVolumePopover from "./UserVolumePopover";
 import "./voice.css";
+import WatchRoom from "./WatchRoom";
 
 const columnsFor = (count) => (count <= 1 ? 1 : count <= 4 ? 2 : 3);
 
@@ -220,6 +221,7 @@ function ControlButton({ label, onClick, pressed, off, danger, children }) {
 }
 
 export default function VoiceRoom({
+  roomId,
   channelName,
   participants,
   speakingId,
@@ -322,10 +324,12 @@ export default function VoiceRoom({
         </div>
       </header>
 
+      <WatchRoom key={roomId} roomId={roomId} />
+
       <div
         className="voice__stage"
         data-layout={spotlightActive ? "spotlight" : "grid"}
-        style={{ "--cols": columns }}
+        style={{ "--cols": columns, "--rows": Math.ceil(ordered.length / columns) }}
       >
         {ordered.map((tile) => (
           <Tile

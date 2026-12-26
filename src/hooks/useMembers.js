@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { requireSupabase } from "../lib/supabase";
+import { useProfileSync } from "./useProfileSync";
 
 export function useMembers(serverId) {
   const [members, setMembers] = useState([]);
@@ -65,6 +66,8 @@ export function useMembers(serverId) {
     );
     setBannedIds(bans.map((ban) => ban.user_id).filter(Boolean));
   }, [serverId]);
+
+  useProfileSync(load);
 
   useEffect(() => {
     load().catch(console.error);

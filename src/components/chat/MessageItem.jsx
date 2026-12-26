@@ -7,6 +7,7 @@ import { useOverlay } from "../../overlays/OverlayProvider";
 import EmojiPicker from "./EmojiPicker";
 import MessageText from "./MessageText";
 import "./MessageItem.css";
+import { AvatarPhoto } from "../common/Avatar";
 
 const UNKNOWN_USER = { name: "Ẩn danh", initial: "?" };
 const stripMarkup = (text) => text.replace(/[*`]/g, "");
@@ -203,7 +204,7 @@ const MessageItem = memo(function MessageItem({
         (replyTarget ? (
           <div className="message__reply">
             <CornerDownLeft size={15} strokeWidth={1.6} />
-            <span className="message__reply-avatar">{replyAuthor.initial}</span>
+            <span className="message__reply-avatar"><AvatarPhoto user={replyAuthor} /></span>
             <span className="message__reply-name">{replyAuthor.name}</span>
 <span className="message__reply-text">
   {replyTarget.sticker ? "Sticker" : stripMarkup(replyTarget.text)}
@@ -220,7 +221,7 @@ const MessageItem = memo(function MessageItem({
           <span className="message__gutter" />
         ) : (
           <div className="message__avatar" aria-hidden="true">
-            {author.initial}
+            <AvatarPhoto user={author} />
           </div>
         )}
 

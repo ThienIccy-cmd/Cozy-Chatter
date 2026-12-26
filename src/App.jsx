@@ -666,6 +666,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           // Stays mounted while hidden so the call audio keeps playing
           <div style={{ display: showVoiceRoom ? "contents" : "none" }}>
           <VoiceRoom
+            roomId={voice.session.type === "server" ? `${voice.session.serverId}-${voice.session.channelId}` : voice.session.dmId}
             channelName={voice.session.channelName}
             participants={voice.participants}
             speakingId={voice.speakingId}

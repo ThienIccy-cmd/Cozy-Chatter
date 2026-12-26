@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { currentUser, setSessionMembers } from "../data/session";
 import { SERVER_TEMPLATES } from "../data/servers";
 import { requireSupabase } from "../lib/supabase";
+import { useProfileSync } from "./useProfileSync";
 
 const HOME_SERVER = { id: "home", name: "Tin nhắn trực tiếp", icon: "dm", unread: false, mentions: 0 };
 
@@ -134,6 +135,8 @@ export function useServers() {
       setSessionMembers([]);
     }
   }, []);
+
+  useProfileSync(load);
 
   useEffect(() => {
     load().catch(console.error);

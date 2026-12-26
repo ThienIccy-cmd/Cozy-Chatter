@@ -13,6 +13,12 @@ const photoById = Object.fromEntries(
   ]),
 );
 
+// The picture inside a custom-shaped avatar circle: the photo, or the initial without one
+export function AvatarPhoto({ user }) {
+  const photo = user.avatarUrl ?? photoById[user.id];
+  return photo ? <img className="avatar-photo" src={photo} alt="" draggable={false} /> : user.initial ?? null;
+}
+
 export default function Avatar({ user, size = 32, dot = 10, status = true, dimmed = false }) {
   const photo = user.avatarUrl ?? photoById[user.id];
 

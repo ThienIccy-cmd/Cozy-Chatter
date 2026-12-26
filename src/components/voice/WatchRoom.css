@@ -1,0 +1,110 @@
+.warm {
+  margin: 12px 20px 0;
+  padding: 10px;
+  border: 1px solid var(--line-1);
+  border-radius: 16px;
+  background: var(--tint-1);
+  color: var(--text-strong);
+}
+
+.warm--closed {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: right;
+}
+
+.warm__bar,
+.warm__bar form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.warm__bar form { flex: 1; }
+.warm footer.warm__bar { margin-top: 8px; }
+.warm__spacer { flex: 1; }
+
+.warm__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px;
+  font: 600 13px var(--font);
+}
+
+.warm input,
+.warm__btn {
+  height: 34px;
+  border-radius: 9px;
+  font: 500 12px var(--font);
+}
+
+.warm input {
+  flex: 1;
+  min-width: 140px;
+  padding: 0 12px;
+  border: 1px solid var(--line-1);
+  background: transparent;
+  color: inherit;
+}
+
+.warm__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--tint-3);
+  color: inherit;
+  cursor: pointer;
+}
+
+.warm__btn--primary { background: var(--text-strong); color: var(--surface-overlay); }
+.warm__btn--danger { color: #ef4444; }
+.warm__dot { color: #16a34a; }
+.warm__error { margin: 6px 4px 0; font-size: 12px; color: #ef4444; }
+
+.warm__player {
+  height: min(42vh, 420px);
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+  text-align: left;
+}
+
+.warm__player iframe { display: block; width: 100%; height: 100%; }
+
+/* YouTube asks for a player of at least 200px */
+.warm--closed .warm__player { width: 356px; max-width: 100%; height: 200px; margin-left: auto; }
+.warm[data-small] .warm__player { flex: none; width: 356px; max-width: 100%; height: 200px; }
+
+.warm__queue {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.warm__queue li { position: relative; flex: none; }
+.warm__queue img { display: block; width: 80px; height: 45px; object-fit: cover; border-radius: 8px; }
+
+.warm__queue button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  cursor: pointer;
+}

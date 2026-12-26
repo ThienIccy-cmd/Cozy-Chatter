@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { setSessionUser } from "../data/session";
 import { requireSupabase } from "../lib/supabase";
+import { announceProfileChange } from "./useProfileSync";
 
 const AUTH_CALLBACK = "discord-lite://auth-callback";
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -152,6 +153,7 @@ export function useAuth() {
     const profile = mapProfile(data);
     setSessionUser(profile);
     setUser(profile);
+    announceProfileChange();
   }, [user]);
 
   const signOut = useCallback(async () => {

@@ -1,33 +1,75 @@
 .profile-modal {
-  overflow: hidden;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 0;
 }
 
+/* No title bar: the banner runs to the top and the close button floats on it */
+.profile-modal .modal__header {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+}
+
+.profile-modal .modal__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.profile-modal .modal__close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+}
+
 .profile-modal__banner {
-  height: 112px;
+  height: 150px;
   background: var(--banner-bg);
   background-position: center;
   background-size: cover;
 }
 
 .profile-modal__body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 28px 28px;
-  text-align: center;
+  padding: 0 20px 20px;
 }
 
-.profile-modal__body > .avatar {
-  margin-top: -44px;
-  border: 5px solid var(--glass-popup);
+.profile-modal__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -46px;
+}
+
+.profile-modal__top > .avatar {
+  border: 6px solid var(--surface-overlay);
   border-radius: 50%;
+  box-sizing: content-box;
+}
+
+.profile-modal__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .profile-modal__body h2 {
-  margin: 14px 0 2px;
+  margin: 10px 0 0;
   color: var(--text-strong);
-  font: 600 20px/28px var(--font);
+  font: 600 22px/30px var(--font);
+  overflow-wrap: anywhere;
 }
 
 .profile-modal__handle {
@@ -36,70 +78,76 @@
   font: 400 13px/20px var(--font);
 }
 
-.profile-modal__bio {
-  width: 100%;
-  margin: 18px 0 0;
-  padding: 14px;
-  border-radius: 12px;
+.profile-modal__status {
+  margin: 8px 0 0;
+  color: var(--text);
+  font: 400 13px/20px var(--font);
+}
+
+.profile-modal__card {
+  margin-top: 14px;
+  padding: 0 16px;
+  border-radius: 14px;
   background: var(--tint-1);
-  color: var(--text-dim);
+}
+
+.profile-modal__card section {
+  padding: 12px 0;
+}
+
+.profile-modal__card section + section {
+  border-top: 1px solid var(--line-1);
+}
+
+.profile-modal__card h3 {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font: 600 11px/16px var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-modal__card p {
+  margin: 0;
+  color: var(--text);
   font: 400 13px/20px var(--font);
   overflow-wrap: anywhere;
 }
 
-.profile-modal__bio[data-empty] {
+.profile-modal__card p[data-empty] {
   font-style: italic;
+  color: var(--text-muted);
 }
 
-.profile-modal__role {
-  margin-top: 14px;
-  padding: 5px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-pill);
-  color: var(--text);
-  font: 500 12px/18px var(--font);
+.profile-modal__dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
 
-.profile-modal__meta {
+.profile-modal__card ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-modal__card li {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin: 16px 0 0;
-  padding: 10px 0;
-  border-top: 1px solid var(--line-1);
-  text-align: left;
-}
-
-.profile-modal__meta-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  color: var(--text-muted);
-}
-
-.profile-modal__meta-copy {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-}
-
-.profile-modal__meta-copy small {
-  color: var(--text-muted);
-  font: 400 11px/16px var(--font);
-}
-
-.profile-modal__meta-copy strong {
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
   color: var(--text);
   font: 500 12px/18px var(--font);
 }
 
-.profile-modal__action {
-  width: 100%;
-  margin-top: 20px;
+.profile-modal__card li span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6b7280;
 }
