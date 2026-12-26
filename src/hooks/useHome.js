@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { currentUser, setSessionUsers } from "../data/session";
 import { requireSupabase } from "../lib/supabase";
 
@@ -30,6 +30,17 @@ export function useHome() {
   const [messages, setMessages] = useState({});
   const [activeDmId, setActiveDmId] = useState(null);
   const [notes, setNotes] = useState({});
+  const unreadRef = useRef(new Set()); // survives reloads of the conversation list
+
+  const setUnreadFlag = useCallback((id, unread) => {
+    if (unread) unreadRef.current.add(id);
+    else unreadRef.current.delete(id);
+    setConversations((list) =>
+      list.map((conversation) => conversation.id === id && conversation.unread !== unread
+        ? { ...conversation, unread }
+        : conversation),
+    );
+  }, []);
 
   const load = useCallback(async () => {
     const supabase = requireSupabase();
@@ -94,7 +105,7 @@ export function useHome() {
         name: row.name,
         userId: row.kind === "dm" ? other?.user_id : undefined,
         memberIds: row.kind === "group" ? members.map((member) => member.user_id) : undefined,
-        unread: false,
+        unread: unreadRef.current.has(row.id),
         preview: last?.text ?? "",
       };
     });
@@ -120,10 +131,8 @@ export function useHome() {
 
   const openDm = useCallback((id) => {
     setActiveDmId(id);
-    setConversations((list) =>
-      list.map((conversation) => conversation.id === id ? { ...conversation, unread: false } : conversation),
-    );
-  }, []);
+    setUnreadFlag(id, false);
+  }, [setUnreadFlag]);
 
   const openDmWithUser = useCallback(async (userId) => {
     const existing = conversations.find((conversation) => conversation.kind === "dm" && conversation.userId === userId);
@@ -278,6 +287,7 @@ export function useHome() {
     pendingIncoming,
     openFriends,
     openDm,
+    setUnreadFlag,
     openDmWithUser,
     sendMessage,
     acceptRequest,

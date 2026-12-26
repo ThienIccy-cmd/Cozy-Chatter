@@ -6,9 +6,12 @@ import { ROLE_LABEL, ROLES } from "../../utils/roles";
 import ExpressionPicker from "./ExpressionPicker";
 import GifPicker from "./GifPicker";
 import "./Composer.css";
+import TypingIndicator from "./TypingIndicator";
+import { useTyping } from "../../hooks/useTyping";
 
-export default function Composer({ channelName, mode, onSubmit, onSendSticker, onCancelMode }) {
+export default function Composer({ roomId, channelName, mode, onSubmit, onSendSticker, onCancelMode }) {
   const [draft, setDraft] = useState("");
+  const { typingIds, sendTyping } = useTyping(roomId);
   const [attachment, setAttachment] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [gifOpen, setGifOpen] = useState(false);
@@ -88,6 +91,7 @@ export default function Composer({ channelName, mode, onSubmit, onSendSticker, o
 
   const submit = () => {
     if (!canSend) return;
+    sendTyping(false);
     onSubmit({ text: draft.trim(), attachment });
     setDraft("");
     setAttachment(null);
@@ -189,6 +193,7 @@ const handleSticker = (sticker) => {
 
   return (
     <div className="composer">
+      <TypingIndicator ids={typingIds} />
       {(mode || attachment) && (
         <div className="composer__bar">
           {mode && (
@@ -250,6 +255,7 @@ const handleSticker = (sticker) => {
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
+            if (!editing) sendTyping(event.target.value.trim().length > 0);
             updateMention(event.target.value, event.target.selectionStart);
           }}
           onKeyDown={handleKeyDown}

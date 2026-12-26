@@ -5,6 +5,8 @@ import { requireSupabase } from "../lib/supabase";
 const PAGE_SIZE = 50;
 const MAX_MESSAGES = 100;
 const MAX_CHANNELS = 8;
+import { uploadAttachment } from "../lib/uploadAttachment";
+
 const channelFor = (storeKey) => storeKey?.split("/")[1] ?? null;
 const EMPTY_STORE = {
   messages: [],
@@ -217,13 +219,22 @@ export function useChatMessages(storeKey) {
       updateMessages((messages) => [...messages, message], key);
 
       const supabase = requireSupabase();
+      let uploaded;
+      try {
+        uploaded = await uploadAttachment(attachment);
+      } catch (uploadError) {
+        updateMessages((messages) => messages.map((item) => item.id === id ? { ...item, status: "failed" } : item), key);
+        throw uploadError;
+      }
+      // Keep the public link, so a retry does not upload the file twice
+      updateMessages((messages) => messages.map((item) => item.id === id ? { ...item, attachment: uploaded } : item), key);
       const { error } = await supabase.from("messages").insert({
         id,
         channel_id: targetChannel,
         author_id: currentUser.id,
         text,
         reply_to_id: replyToId ?? null,
-        attachment: attachment ?? null,
+        attachment: uploaded,
         sticker: sticker ?? null,
       });
       if (error) {
@@ -241,13 +252,21 @@ export function useChatMessages(storeKey) {
       if (!message) return;
       updateMessages((messages) => messages.map((item) => item.id === id ? { ...item, status: "sending" } : item));
       const supabase = requireSupabase();
+      let uploaded;
+      try {
+        uploaded = await uploadAttachment(message.attachment);
+      } catch (uploadError) {
+        updateMessages((messages) => messages.map((item) => item.id === id ? { ...item, status: "failed" } : item));
+        throw uploadError;
+      }
+      updateMessages((messages) => messages.map((item) => item.id === id ? { ...item, attachment: uploaded } : item));
       const { error } = await supabase.from("messages").insert({
         id,
         channel_id: channelId,
         author_id: currentUser.id,
         text: message.text,
         reply_to_id: message.replyToId,
-        attachment: message.attachment,
+        attachment: uploaded,
         sticker: message.sticker,
       });
       if (error) {

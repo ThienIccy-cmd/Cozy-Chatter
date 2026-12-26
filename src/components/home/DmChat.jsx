@@ -16,6 +16,8 @@ import Avatar from "../common/Avatar";
 import EmptyState from "../common/EmptyState";
 import Tooltip from "../common/Tooltip";
 import "./DmChat.css";
+import TypingIndicator from "../chat/TypingIndicator";
+import { useTyping } from "../../hooks/useTyping";
 
 const DAY = 24 * 60 * 60 * 1000;
 const PRESENCE_LABEL = {
@@ -121,18 +123,21 @@ function Message({ message, author, grouped }) {
   );
 }
 
-function DmComposer({ placeholder, onSend }) {
+function DmComposer({ roomId, placeholder, onSend }) {
   const [draft, setDraft] = useState("");
+  const { typingIds, sendTyping } = useTyping(roomId);
   const canSend = draft.trim().length > 0;
 
   const submit = () => {
     if (!canSend) return;
+    sendTyping(false);
     onSend(draft.trim());
     setDraft("");
   };
 
   return (
     <div className="dm-composer">
+      <TypingIndicator ids={typingIds} />
       <div className="dm-composer__box">
         <button className="dm-composer__round" type="button" aria-label="Đính kèm">
           <CirclePlus size={18} strokeWidth={1.7} />
@@ -143,7 +148,10 @@ function DmComposer({ placeholder, onSend }) {
           type="text"
           placeholder={placeholder}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            sendTyping(event.target.value.trim().length > 0);
+          }}
           onKeyDown={(event) => {
             // isComposing: don't send while a Vietnamese IME (Telex/VNI) is still composing
             if (event.key === "Enter" && !event.nativeEvent.isComposing) {
@@ -215,6 +223,7 @@ export default function DmChat({ conversation, people, messages, onSend, onCall 
 
       <DmComposer
         key={conversation.id}
+        roomId={conversation.id}
         placeholder={conversation.kind === "group" ? `Nhắn tin tới ${title}` : `Nhắn tin tới @${title}`}
         onSend={onSend}
       />
