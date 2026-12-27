@@ -1,0 +1,15 @@
+.nsfw {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--text);
+}
+
+.nsfw h2 { margin: 12px 0 4px; font: 600 18px var(--font); color: var(--text-strong); }
+.nsfw p { max-width: 360px; margin: 0 0 16px; font-size: 13px; }
+.nsfw div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

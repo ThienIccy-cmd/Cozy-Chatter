@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Cozy Chatter app icon">
+  <defs>
+    <radialGradient id="cc-warm-ceramic" cx="38%" cy="30%" r="76%">
+      <stop offset="0%" stop-color="#FFFBF2" />
+      <stop offset="56%" stop-color="#FAF3E0" />
+      <stop offset="100%" stop-color="#E7B39B" />
+    </radialGradient>
+    <linearGradient id="cc-warm-steam" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#E07A5F" />
+      <stop offset="100%" stop-color="#F6C9AE" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#231819" />
+  <path d="M334 258H362A40 40 0 0 1 362 338H334" fill="none" stroke="url(#cc-warm-ceramic)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M148 222H312A34 34 0 0 1 346 256V314A82 82 0 0 1 264 396H202C184 396 164 416 146 420C134 422 126 414 130 402C134 388 124 374 118 354C115 342 114 328 114 314V256A34 34 0 0 1 148 222Z" fill="url(#cc-warm-ceramic)" />
+  <path d="M232 182C204 166 202 140 234 130C264 120 266 94 240 86C226 82 214 89 214 100" fill="none" stroke="url(#cc-warm-steam)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="192" cy="294" r="13" fill="#2E2022" />
+  <circle cx="268" cy="294" r="13" fill="#2E2022" />
+  <path d="M208 326Q230 348 252 326" fill="none" stroke="#2E2022" stroke-width="12" stroke-linecap="round" />
+</svg>

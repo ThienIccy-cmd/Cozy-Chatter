@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, LoaderCircle, Lock, Mail, MessageCircle, User } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, Lock, Mail, User } from "lucide-react";
 import { useOverlay } from "../../overlays/OverlayProvider";
 import WindowControls from "../layout/WindowControls";
 import authArt from "../../data/img/banner (1).png";
@@ -315,7 +315,7 @@ export default function AuthScreen({ onAuth, onReset }) {
       <footer className="auth__footer auth__stagger" style={{ "--stagger": 7 }}>
         <div className="auth__brand">
           <span className="auth__logo" aria-hidden="true">
-            <MessageCircle size={16} strokeWidth={2.2} />
+            <img src="/cozy-chatter.svg" alt="" width="26" height="26" />
           </span>
           <span className="auth__wordmark">cozy chatter</span>
         </div>

@@ -461,9 +461,10 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 7px;
-  background: #111827;
-  color: #ffffff;
+}
+
+.auth__logo img {
+  display: block;
 }
 
 .auth__wordmark {

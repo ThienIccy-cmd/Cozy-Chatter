@@ -14,6 +14,7 @@ import FriendsPanel from "./components/home/FriendsPanel";
 import AuthScreen from "./components/auth/AuthScreen";
 import VoiceRoom from "./components/voice/VoiceRoom";
 import CallBar from "./components/voice/CallBar";
+import NsfwGate from "./components/chat/NsfwGate";
 import ConfirmDialog from "./components/common/ConfirmDialog";
 import CreateServerWizard from "./components/modals/server-wizard/CreateServerWizard";
 import JoinServerModal from "./components/modals/server-wizard/JoinServerModal";
@@ -607,16 +608,25 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
         {/* Kept mounted (just hidden) so server chat state survives a trip to DMs */}
         <div className="view" hidden={inHome || showVoice}>
           {currentServer && activeChannel && (
-            <ChatArea
-              storeKey={storeKey}
-              chat={chat}
-              loading={loadingMessages}
+            <NsfwGate
+              key={activeChannel.id}
               channel={activeChannel}
-              membersOpen={membersVisible}
-              onToggleMembers={toggleMembers}
-              notify={notifyFor(storeKey, currentServer.id)}
-              onChangeNotify={(level) => setNotify(storeKey, level)}
-            />
+              onBack={(() => {
+                const safe = (channels[currentServer.id] ?? []).find((item) => item.kind === "text" && !item.nsfw);
+                return safe ? () => goChannel(currentServer.id, safe.id) : null;
+              })()}
+            >
+              <ChatArea
+                storeKey={storeKey}
+                chat={chat}
+                loading={loadingMessages}
+                channel={activeChannel}
+                membersOpen={membersVisible}
+                onToggleMembers={toggleMembers}
+                notify={notifyFor(storeKey, currentServer.id)}
+                onChangeNotify={(level) => setNotify(storeKey, level)}
+              />
+            </NsfwGate>
           )}
           {currentServer && !compact && membersOpen && (
             <MemberList
@@ -807,7 +817,9 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           members={members}
           onSave={({ roles: nextRoles, ...patch }) => {
             updateServer(settingsServer.id, patch);
-            saveRoles(settingsServer.id, nextRoles);
+            saveRoles(settingsServer.id, nextRoles).catch((error) =>
+              toast(`Không lưu được vai trò: ${error.message}`, { tone: "info" }),
+            );
           }}
           onEditChannel={(channel) => setModal({ type: "channelSettings", serverId: settingsServer.id, channelId: channel.id })}
           onCreateChannel={(kind) => setModal({ type: "createChannel", serverId: settingsServer.id, kind })}

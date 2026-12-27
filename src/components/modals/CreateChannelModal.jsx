@@ -12,9 +12,11 @@ export default function CreateChannelModal({ defaultKind = "text", existingNames
   const [kind, setKind] = useState(defaultKind);
   const [name, setName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [isNsfw, setIsNsfw] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault();
     // Voice rooms keep their spaces and capitals ("Studio Live"); text channels are slugs
     const finalName = kind === "text" ? slugifyChannelName(name) : name.trim().slice(0, 40);
@@ -23,7 +25,18 @@ export default function CreateChannelModal({ defaultKind = "text", existingNames
     if (existingNames.some((existing) => existing.toLowerCase() === finalName.toLowerCase())) {
       return setError("Đã có kênh trùng tên này.");
     }
-    onCreate({ name: finalName, kind, isPrivate });
+    setSaving(true);
+    try {
+      await onCreate({ name: finalName, kind, isPrivate, isNsfw: kind === "text" && isNsfw });
+    } catch (createError) {
+      const missingNsfwColumn = createError?.message?.includes("is_nsfw");
+      setError(
+        missingNsfwColumn
+          ? "Kênh NSFW chưa được kích hoạt trên cơ sở dữ liệu. Hãy áp dụng migration 009_channel_nsfw.sql."
+          : `Không tạo được kênh: ${createError.message}`,
+      );
+      setSaving(false);
+    }
   };
 
   return (
@@ -87,9 +100,28 @@ export default function CreateChannelModal({ defaultKind = "text", existingNames
           />
         </div>
 
+        {kind === "text" && (
+          <div className="channel-private">
+            <div>
+              <p className="channel-private__title" id="nsfw-label">Kênh nhạy cảm (NSFW)</p>
+              <p className="ui-hint">Hiện cảnh báo 18+ trước khi xem.</p>
+            </div>
+            <button
+              className="ui-switch"
+              type="button"
+              role="switch"
+              aria-checked={isNsfw}
+              aria-labelledby="nsfw-label"
+              onClick={() => setIsNsfw((value) => !value)}
+            />
+          </div>
+        )}
+
         <div className="modal__actions">
           <button className="ui-btn ui-btn--ghost" type="button" onClick={onClose}>Hủy</button>
-          <button className="ui-btn ui-btn--primary" type="submit">Tạo kênh</button>
+          <button className="ui-btn ui-btn--primary" type="submit" disabled={saving} aria-busy={saving}>
+            {saving ? "Đang tạo..." : "Tạo kênh"}
+          </button>
         </div>
       </form>
     </Modal>
