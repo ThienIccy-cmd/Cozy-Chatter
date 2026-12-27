@@ -8,6 +8,7 @@ import EmojiPicker from "./EmojiPicker";
 import MessageText from "./MessageText";
 import "./MessageItem.css";
 import { AvatarPhoto } from "../common/Avatar";
+import GifImage, { isGif } from "./GifImage";
 
 const UNKNOWN_USER = { name: "Ẩn danh", initial: "?" };
 const stripMarkup = (text) => text.replace(/[*`]/g, "");
@@ -314,15 +315,13 @@ const MessageItem = memo(function MessageItem({
               )
             )
           )}
-            {message.sticker && (
-  <img
-    className="message__sticker"
-    src={message.sticker.url}
-    alt={message.sticker.name}
-    loading="lazy"
-    decoding="async"
-  />
-)}
+          {message.sticker && (
+            isGif(message.sticker.url) ? (
+              <GifImage key={message.sticker.url} className="message__sticker" src={message.sticker.url} alt={message.sticker.name} />
+            ) : (
+              <img className="message__sticker" src={message.sticker.url} alt={message.sticker.name} loading="lazy" decoding="async" />
+            )
+          )}
           {message.attachment && attachmentIsImage && (
             <button
               className="message__image-button"
@@ -330,13 +329,11 @@ const MessageItem = memo(function MessageItem({
               aria-label={`Xem ảnh ${message.attachment.name}`}
               onClick={() => showLightbox(message.attachment)}
             >
-              <img
-                className="message__image"
-                src={message.attachment.url}
-                alt={message.attachment.name}
-                loading="lazy"
-                decoding="async"
-              />
+              {isGif(message.attachment.url, message.attachment.type) ? (
+                <GifImage key={message.attachment.url} className="message__image" src={message.attachment.url} alt={message.attachment.name} />
+              ) : (
+                <img className="message__image" src={message.attachment.url} alt={message.attachment.name} loading="lazy" decoding="async" />
+              )}
             </button>
           )}
 

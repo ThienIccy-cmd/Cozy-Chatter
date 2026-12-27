@@ -331,3 +331,26 @@
   font: 500 10px/16px var(--font);
   letter-spacing: 0;
 }
+
+/* Soft inner ring instead of the hard black outline */
+.channel-sidebar__server:focus { outline: none; }
+.channel-sidebar__server:focus-visible { box-shadow: inset 0 0 0 2px var(--tint-3); }
+.channel-sidebar__server[aria-expanded="true"] { background: var(--tint-2); }
+
+.server-menu { gap: 4px; border-radius: 12px; }
+.server-menu .menu__item { padding: 9px 10px; font-size: 13px; }
+
+/* Leaving is a real action, so show it in red, set apart from the rest */
+.server-menu .menu__item[data-danger] {
+  margin-top: 5px;
+  box-shadow: 0 -5px 0 -4px var(--line-1);
+  color: #dc2626;
+}
+
+.server-menu .menu__item[data-danger] svg { color: inherit; }
+
+.server-menu .menu__item[data-danger]:hover,
+.server-menu .menu__item[data-danger]:focus-visible {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}

@@ -11,6 +11,7 @@ import {
 import { playNotificationSound } from "../../utils/sound";
 import Avatar from "../common/Avatar";
 import { Card, Field, Group, Page, Segmented, SettingsShell, ToggleRow } from "./parts";
+import { useGifAutoplay } from "../../hooks/useGifAutoplay";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -253,6 +254,7 @@ function AppearancePage({ user, draft, setDraft }) {
   const forcedSaver = autoSaver();
   const forcedMotion = autoReduceMotion();
   const set = (patch) => setDraft({ ...draft, ...patch });
+  const [gifAutoplay, setGifAutoplay] = useGifAutoplay();
 
   return (
     <Page title="Giao diện" description="Tùy chỉnh chủ đề, hiệu ứng và kích thước hiển thị của ứng dụng.">
@@ -291,6 +293,9 @@ function AppearancePage({ user, draft, setDraft }) {
         <Segmented label="Tỷ lệ giao diện" options={UI_SCALE_OPTIONS} value={draft.uiScale} onChange={(uiScale) => set({ uiScale })} format={(v) => `${v}%`} />
         <Card>
           <ToggleRow title="Chế độ gọn" description="Thu hẹp khoảng cách giữa các tin nhắn." checked={draft.compact} onChange={(compact) => set({ compact })} />
+        </Card>
+        <Card>
+          <ToggleRow title="Tự phát GIF" description="Chạy GIF khi app đang được chọn. Tắt đi thì chỉ chạy khi rê chuột vào." checked={gifAutoplay} onChange={setGifAutoplay} />
         </Card>
         <div className="spreview" data-compact={draft.compact || undefined} style={{ "--preview-size": `${draft.fontSize}px` }} aria-label="Xem trước tin nhắn">
           <div className="spreview__msg">

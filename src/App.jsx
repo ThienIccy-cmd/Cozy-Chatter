@@ -585,7 +585,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
               onSelectChannel={(channelId) => goChannel(currentServer.id, channelId)}
               onCreateChannel={(kind) => setModal({ type: "createChannel", serverId: currentServer.id, kind })}
               onInvite={() => setModal({ type: "invite", serverId: currentServer.id })}
-              onSettings={() => setModal({ type: "serverSettings", serverId: currentServer.id })}
+              onServerSettings={() => setModal({ type: "serverSettings", serverId: currentServer.id })}
               onChannelSettings={(channel) => setModal({ type: "channelSettings", serverId: currentServer.id, channelId: channel.id })}
               user={me}
               muted={voice.selfMuted}
@@ -814,7 +814,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           channels={channels[settingsServer.id] ?? []}
           roles={roles[settingsServer.id] ?? []}
           bans={bans[settingsServer.id] ?? []}
-          members={members}
+          members={members.filter((member) => member.serverId === settingsServer.id)}
           onSave={({ roles: nextRoles, ...patch }) => {
             updateServer(settingsServer.id, patch);
             saveRoles(settingsServer.id, nextRoles).catch((error) =>
