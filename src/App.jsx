@@ -14,6 +14,7 @@ import FriendsPanel from "./components/home/FriendsPanel";
 import AuthScreen from "./components/auth/AuthScreen";
 import VoiceRoom from "./components/voice/VoiceRoom";
 import CallBar from "./components/voice/CallBar";
+import NsfwGate from "./components/chat/NsfwGate";
 import ConfirmDialog from "./components/common/ConfirmDialog";
 import CreateServerWizard from "./components/modals/server-wizard/CreateServerWizard";
 import JoinServerModal from "./components/modals/server-wizard/JoinServerModal";
@@ -584,7 +585,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
               onSelectChannel={(channelId) => goChannel(currentServer.id, channelId)}
               onCreateChannel={(kind) => setModal({ type: "createChannel", serverId: currentServer.id, kind })}
               onInvite={() => setModal({ type: "invite", serverId: currentServer.id })}
-              onSettings={() => setModal({ type: "serverSettings", serverId: currentServer.id })}
+              onServerSettings={() => setModal({ type: "serverSettings", serverId: currentServer.id })}
               onChannelSettings={(channel) => setModal({ type: "channelSettings", serverId: currentServer.id, channelId: channel.id })}
               user={me}
               muted={voice.selfMuted}
@@ -607,16 +608,25 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
         {/* Kept mounted (just hidden) so server chat state survives a trip to DMs */}
         <div className="view" hidden={inHome || showVoice}>
           {currentServer && activeChannel && (
-            <ChatArea
-              storeKey={storeKey}
-              chat={chat}
-              loading={loadingMessages}
+            <NsfwGate
+              key={activeChannel.id}
               channel={activeChannel}
-              membersOpen={membersVisible}
-              onToggleMembers={toggleMembers}
-              notify={notifyFor(storeKey, currentServer.id)}
-              onChangeNotify={(level) => setNotify(storeKey, level)}
-            />
+              onBack={(() => {
+                const safe = (channels[currentServer.id] ?? []).find((item) => item.kind === "text" && !item.nsfw);
+                return safe ? () => goChannel(currentServer.id, safe.id) : null;
+              })()}
+            >
+              <ChatArea
+                storeKey={storeKey}
+                chat={chat}
+                loading={loadingMessages}
+                channel={activeChannel}
+                membersOpen={membersVisible}
+                onToggleMembers={toggleMembers}
+                notify={notifyFor(storeKey, currentServer.id)}
+                onChangeNotify={(level) => setNotify(storeKey, level)}
+              />
+            </NsfwGate>
           )}
           {currentServer && !compact && membersOpen && (
             <MemberList
@@ -666,6 +676,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           // Stays mounted while hidden so the call audio keeps playing
           <div style={{ display: showVoiceRoom ? "contents" : "none" }}>
           <VoiceRoom
+            roomId={voice.session.type === "server" ? `${voice.session.serverId}-${voice.session.channelId}` : voice.session.dmId}
             channelName={voice.session.channelName}
             participants={voice.participants}
             speakingId={voice.speakingId}
@@ -803,10 +814,12 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
           channels={channels[settingsServer.id] ?? []}
           roles={roles[settingsServer.id] ?? []}
           bans={bans[settingsServer.id] ?? []}
-          members={members}
+          members={members.filter((member) => member.serverId === settingsServer.id)}
           onSave={({ roles: nextRoles, ...patch }) => {
             updateServer(settingsServer.id, patch);
-            saveRoles(settingsServer.id, nextRoles);
+            saveRoles(settingsServer.id, nextRoles).catch((error) =>
+              toast(`Không lưu được vai trò: ${error.message}`, { tone: "info" }),
+            );
           }}
           onEditChannel={(channel) => setModal({ type: "channelSettings", serverId: settingsServer.id, channelId: channel.id })}
           onCreateChannel={(kind) => setModal({ type: "createChannel", serverId: settingsServer.id, kind })}

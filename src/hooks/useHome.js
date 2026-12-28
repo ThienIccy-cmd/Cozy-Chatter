@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { currentUser, setSessionUsers } from "../data/session";
 import { requireSupabase } from "../lib/supabase";
+import { useProfileSync } from "./useProfileSync";
 
 const mapProfile = (row) => ({
   id: row.id,
@@ -114,6 +115,8 @@ export function useHome() {
     setMessages(messageMap);
     setActiveDmId((current) => current ?? conversationList[0]?.id ?? null);
   }, []);
+
+  useProfileSync(load);
 
   useEffect(() => {
     load().catch(console.error);

@@ -6,6 +6,7 @@ import Avatar from "../common/Avatar";
 import EmptyState from "../common/EmptyState";
 import { Card, DangerZone, Field, Group, Page, Segmented, SettingsShell, ToggleRow } from "./parts";
 import "../modals/server-wizard/wizard.css";
+import RoleMembers from "./RoleMembers";
 
 const MAX_ICON_BYTES = 2 * 1024 * 1024;
 
@@ -130,14 +131,14 @@ function OverviewPage({ server, draft, setDraft, stats, goto }) {
 }
 
 // ---------- Roles ----------
-function RolesPage({ draft, setDraft, members }) {
+function RolesPage({ draft, setDraft, members, savedRoleIds }) {
   const [selectedId, setSelectedId] = useState(draft.roles[0].id);
   const role = draft.roles.find((item) => item.id === selectedId) ?? draft.roles[0];
   const count = (item) => members.filter((member) => member.role === item.id).length;
   const update = (patch) => setDraft({ ...draft, roles: draft.roles.map((item) => (item.id === role.id ? { ...item, ...patch } : item)) });
 
   const create = () => {
-    const id = `role-${Date.now().toString(36)}`;
+    const id = crypto.randomUUID();
     const fresh = { id, name: "Vai trò mới", color: null, builtin: false, permissions: { view: true, channels: false, invite: false, pin: false, moderate: false, admin: false } };
     setDraft({ ...draft, roles: [...draft.roles, fresh] });
     setSelectedId(id);
@@ -213,6 +214,7 @@ function RolesPage({ draft, setDraft, members }) {
           )}
         </div>
       </div>
+      <RoleMembers key={role.id} roleId={role.id} members={members} roleSaved={savedRoleIds.includes(role.id)} />
     </Page>
   );
 }
@@ -407,7 +409,7 @@ export default function ServerSettings({
   return (
     <SettingsShell label={`Cài đặt server ${server.name}`} nav={nav} active={page} onSelect={setPage} onClose={onClose} dirty={dirty} onSave={save} onReset={() => setDraft(saved)}>
       {page === "overview" && <OverviewPage server={server} draft={draft} setDraft={setDraft} goto={setPage} stats={{ emoji: 0, invites: inviteCount, members: members.length, bans: bans.length }} />}
-      {page === "roles" && <RolesPage draft={draft} setDraft={setDraft} members={members} />}
+      {page === "roles" && <RolesPage draft={draft} setDraft={setDraft} members={members} savedRoleIds={roles.map((role) => role.id)} />}
       {page === "channels" && <ChannelsPage channels={channels} onEditChannel={onEditChannel} onCreateChannel={onCreateChannel} onDeleteChannel={onDeleteChannel} />}
       {page === "emoji" && (
         <Page title="Emoji">

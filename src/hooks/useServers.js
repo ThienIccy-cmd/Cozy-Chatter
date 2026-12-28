@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { currentUser, setSessionMembers } from "../data/session";
 import { SERVER_TEMPLATES } from "../data/servers";
 import { requireSupabase } from "../lib/supabase";
+import { useProfileSync } from "./useProfileSync";
 
 const HOME_SERVER = { id: "home", name: "Tin nhắn trực tiếp", icon: "dm", unread: false, mentions: 0 };
 
@@ -26,6 +27,7 @@ const mapChannel = (row) => ({
   name: row.name,
   kind: row.kind,
   private: row.is_private,
+  nsfw: Boolean(row.is_nsfw),
   topic: row.topic,
   participants: row.kind === "voice" ? [] : undefined,
 });
@@ -103,6 +105,14 @@ export function useServers() {
         ]),
       ),
     );
+    const { data: accessRows } = await supabase.from("channel_roles").select("channel_id, role_id");
+    setChannels((all) => Object.fromEntries(Object.entries(all).map(([serverId, list]) => [
+      serverId,
+      list.map((channel) => ({
+        ...channel,
+        allowedRoles: (accessRows ?? []).filter((row) => row.channel_id === channel.id).map((row) => row.role_id),
+      })),
+    ])));
     setBans(
       Object.fromEntries(
         serverIds.map((serverId) => [
@@ -135,6 +145,8 @@ export function useServers() {
     }
   }, []);
 
+  useProfileSync(load);
+
   useEffect(() => {
     load().catch(console.error);
     const supabase = requireSupabase();
@@ -144,6 +156,7 @@ export function useServers() {
       .on("postgres_changes", { event: "*", schema: "public", table: "server_members" }, () => load().catch(console.error))
       .on("postgres_changes", { event: "*", schema: "public", table: "channels" }, () => load().catch(console.error))
       .on("postgres_changes", { event: "*", schema: "public", table: "roles" }, () => load().catch(console.error))
+      .on("postgres_changes", { event: "*", schema: "public", table: "channel_roles" }, () => load().catch(console.error))
       .on("postgres_changes", { event: "*", schema: "public", table: "server_bans" }, () => load().catch(console.error))
       .subscribe();
     return () => supabase.removeChannel(channel);
@@ -228,6 +241,7 @@ export function useServers() {
         name: data.name,
         kind: data.kind,
         is_private: data.isPrivate,
+        ...(data.isNsfw && { is_nsfw: true }),
         topic: data.kind === "text" ? "Kênh mới, chưa có chủ đề" : null,
       })
       .select("*")
@@ -260,11 +274,21 @@ export function useServers() {
     const dbPatch = {
       name: patch.name,
       is_private: patch.private,
+      is_nsfw: patch.nsfw,
       topic: patch.topic,
     };
     Object.keys(dbPatch).forEach((key) => dbPatch[key] === undefined && delete dbPatch[key]);
     const { error } = await supabase.from("channels").update(dbPatch).eq("id", channelId);
     if (error) throw error;
+    if (patch.allowedRoles) {
+      const { error: clearError } = await supabase.from("channel_roles").delete().eq("channel_id", channelId);
+      if (clearError) throw clearError;
+      if (patch.allowedRoles.length) {
+        const { error: grantError } = await supabase.from("channel_roles")
+          .insert(patch.allowedRoles.map((roleId) => ({ channel_id: channelId, role_id: roleId })));
+        if (grantError) throw grantError;
+      }
+    }
     await load();
   }, [load]);
 
@@ -287,6 +311,10 @@ export function useServers() {
     }));
     const { error } = await supabase.from("roles").upsert(rows);
     if (error) throw error;
+    const { error: removeError } = await supabase.from("roles").delete()
+      .eq("server_id", serverId).eq("builtin", false)
+      .not("id", "in", `(${rows.map((row) => row.id).join(",")})`);
+    if (removeError) throw removeError;
     await load();
   }, [load]);
 

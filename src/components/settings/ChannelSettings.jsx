@@ -14,7 +14,8 @@ export default function ChannelSettings({ channel, roles, existingNames, onSave,
     name: channel.name,
     topic: channel.topic ?? "",
     private: Boolean(channel.private),
-    allowedRoles: channel.allowedRoles ?? ["admin", "mod"],
+    nsfw: Boolean(channel.nsfw),
+    allowedRoles: channel.allowedRoles ?? [],
   };
   const [draft, setDraft] = useState(saved);
   const [error, setError] = useState("");
@@ -31,7 +32,13 @@ export default function ChannelSettings({ channel, roles, existingNames, onSave,
       setPage("general");
       return setError("Đã có channel trùng tên này.");
     }
-    onSave({ name, topic: draft.topic.trim(), private: draft.private, allowedRoles: draft.allowedRoles });
+    onSave({
+      name,
+      topic: draft.topic.trim(),
+      private: draft.private,
+      nsfw: draft.nsfw === saved.nsfw ? undefined : draft.nsfw,
+      allowedRoles: draft.allowedRoles,
+    });
     setDraft({ ...draft, name, topic: draft.topic.trim() });
     toast("Đã lưu thay đổi");
   };
@@ -85,6 +92,17 @@ export default function ChannelSettings({ channel, roles, existingNames, onSave,
                 onChange={(event) => setDraft({ ...draft, topic: event.target.value })}
               />
             </Field>
+          )}
+
+          {isText && (
+            <Card>
+              <ToggleRow
+                title="Kênh nhạy cảm (NSFW)"
+                description="Thành viên phải xác nhận trước khi xem kênh này"
+                checked={draft.nsfw}
+                onChange={(on) => setDraft({ ...draft, nsfw: on })}
+              />
+            </Card>
           )}
         </Page>
       )}

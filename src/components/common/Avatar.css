@@ -56,3 +56,11 @@
 .avatar__dot[data-presence="dnd"] {
   background: var(--danger);
 }
+
+.avatar-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}

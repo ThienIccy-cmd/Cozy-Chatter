@@ -532,3 +532,47 @@
 @media (prefers-reduced-motion: reduce) {
   .callbar { animation: none; }
 }
+
+/* Participant tiles keep 16:9 and fit the space, instead of stretching with the window */
+.voice__stage {
+  container-type: size;
+}
+
+.voice__stage[data-layout="grid"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+}
+
+.voice__stage[data-layout="grid"] > .tile {
+  width: min(
+    720px,
+    calc((100cqw - (var(--cols) - 1) * 16px) / var(--cols)),
+    calc((100cqh - (var(--rows) - 1) * 16px) / var(--rows) * 16 / 9)
+  );
+  aspect-ratio: 16 / 9;
+}
+
+/* While watching together the video gets the room and people move to a short strip */
+.warm[data-open]:has(.warm__player) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.warm[data-open] .warm__player {
+  flex: 1;
+  height: auto;
+  min-height: 200px;
+}
+
+.warm[data-open]:has(.warm__player) ~ .voice__stage {
+  flex: 0 0 150px;
+  padding-block: 12px;
+}
+
+/* Small player: give the room back to the people */
+.warm[data-open][data-small] { flex: none; }
+.warm[data-open][data-small]:has(.warm__player) ~ .voice__stage { flex: 1; }

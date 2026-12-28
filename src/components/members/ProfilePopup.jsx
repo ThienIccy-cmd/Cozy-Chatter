@@ -26,6 +26,7 @@ import { ROLE_LABEL } from "../../utils/roles";
 import { profileHandle } from "../../utils/profile";
 import { formatMemberSince } from "../../utils/time";
 import "./ProfilePopup.css";
+import { AvatarPhoto } from "../common/Avatar";
 
 const ANCHOR_GAP = 12;
 const PRESENCE_LABEL = {
@@ -267,7 +268,7 @@ export default function ProfilePopup({
 
       <div className="profile__body">
         <button className="profile__avatar" type="button" aria-label={`Xem hồ sơ đầy đủ của ${member.name}`} onClick={onOpenFull}>
-          <span className="profile__face" aria-hidden="true">{member.initial}</span>
+          <span className="profile__face" aria-hidden="true"><AvatarPhoto user={member} /></span>
           <span className="profile__status" data-status={member.presence} aria-hidden="true" />
         </button>
 

@@ -10,6 +10,7 @@ import MemberContextMenu from "./MemberContextMenu";
 import ProfilePopup from "./ProfilePopup";
 import ProfileModal from "./ProfileModal";
 import "./MemberList.css";
+import { AvatarPhoto } from "../common/Avatar";
 
 const GROUPS = [
   { id: "admin", label: "Admin" },
@@ -64,7 +65,7 @@ const MemberRow = memo(function MemberRow({ member, selected, onSelect, onContex
       >
         <span className="member__avatar">
           <span className="member__face" aria-hidden="true">
-            {member.initial}
+            <AvatarPhoto user={member} />
           </span>
           <span className="member__status" data-status={member.presence} aria-hidden="true" />
         </span>

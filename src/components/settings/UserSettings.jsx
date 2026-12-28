@@ -11,6 +11,7 @@ import {
 import { playNotificationSound } from "../../utils/sound";
 import Avatar from "../common/Avatar";
 import { Card, Field, Group, Page, Segmented, SettingsShell, ToggleRow } from "./parts";
+import { useGifAutoplay } from "../../hooks/useGifAutoplay";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -141,8 +142,8 @@ function ProfilePage({ user, draft, setDraft }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!["image/png", "image/gif"].includes(file.type)) {
-      return toast("Hãy chọn ảnh PNG hoặc GIF.", { tone: "info" });
+    if (!["image/png", "image/jpeg", "image/gif"].includes(file.type)) {
+      return toast("Hãy chọn ảnh JPG, PNG hoặc GIF.", { tone: "info" });
     }
     if (file.size > MAX_BANNER_BYTES) return toast("Ảnh bìa tối đa 2 MB.", { tone: "info" });
     const reader = new FileReader();
@@ -201,7 +202,7 @@ function ProfilePage({ user, draft, setDraft }) {
         </div>
       </Field>
 
-      <Field label="Ảnh bìa (PNG hoặc GIF)" htmlFor="profile-banner">
+      <Field label="Ảnh bìa (JPG, PNG hoặc GIF)" htmlFor="profile-banner">
         <button
           id="profile-banner"
           className="ui-btn ui-btn--secondary sbtn-small"
@@ -213,11 +214,11 @@ function ProfilePage({ user, draft, setDraft }) {
         <input
           ref={bannerRef}
           type="file"
-          accept="image/png,image/gif"
+          accept="image/jpeg,image/png,image/gif"
           hidden
           onChange={handleBanner}
         />
-        <p className="ui-hint">PNG hoặc GIF, tối đa 2 MB.</p>
+        <p className="ui-hint">JPG, PNG hoặc GIF, tối đa 2 MB.</p>
       </Field>
 
       <Group title="Xem trước">
@@ -253,6 +254,7 @@ function AppearancePage({ user, draft, setDraft }) {
   const forcedSaver = autoSaver();
   const forcedMotion = autoReduceMotion();
   const set = (patch) => setDraft({ ...draft, ...patch });
+  const [gifAutoplay, setGifAutoplay] = useGifAutoplay();
 
   return (
     <Page title="Giao diện" description="Tùy chỉnh chủ đề, hiệu ứng và kích thước hiển thị của ứng dụng.">
@@ -291,6 +293,9 @@ function AppearancePage({ user, draft, setDraft }) {
         <Segmented label="Tỷ lệ giao diện" options={UI_SCALE_OPTIONS} value={draft.uiScale} onChange={(uiScale) => set({ uiScale })} format={(v) => `${v}%`} />
         <Card>
           <ToggleRow title="Chế độ gọn" description="Thu hẹp khoảng cách giữa các tin nhắn." checked={draft.compact} onChange={(compact) => set({ compact })} />
+        </Card>
+        <Card>
+          <ToggleRow title="Tự phát GIF" description="Chạy GIF khi app đang được chọn. Tắt đi thì chỉ chạy khi rê chuột vào." checked={gifAutoplay} onChange={setGifAutoplay} />
         </Card>
         <div className="spreview" data-compact={draft.compact || undefined} style={{ "--preview-size": `${draft.fontSize}px` }} aria-label="Xem trước tin nhắn">
           <div className="spreview__msg">

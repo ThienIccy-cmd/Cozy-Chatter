@@ -8,6 +8,7 @@ import GifPicker from "./GifPicker";
 import "./Composer.css";
 import TypingIndicator from "./TypingIndicator";
 import { useTyping } from "../../hooks/useTyping";
+import { AvatarPhoto } from "../common/Avatar";
 
 export default function Composer({ roomId, channelName, mode, onSubmit, onSendSticker, onCancelMode }) {
   const [draft, setDraft] = useState("");
@@ -328,7 +329,7 @@ const handleSticker = (sticker) => {
               onClick={() => insertMention(option)}
             >
               <span className="composer__mention-avatar" aria-hidden="true">
-                {option.kind === "role" ? option.name[0] : option.initial}
+                {option.kind === "role" ? option.name[0] : <AvatarPhoto user={option} />}
               </span>
               <span>
                 <strong>{option.name}</strong>
