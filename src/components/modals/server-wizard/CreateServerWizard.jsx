@@ -1,7 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowDown, ArrowUp, BookOpen, Briefcase, Check, Copy, Gamepad2, Globe, Hash, ImagePlus, Lock, Palette,
-  PartyPopper, Plus, Sparkles, Trash2, Users, Volume2, X,
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  Briefcase,
+  Check,
+  Copy,
+  Gamepad2,
+  Globe,
+  Hash,
+  ImagePlus,
+  Lock,
+  Palette,
+  PartyPopper,
+  Plus,
+  Sparkles,
+  Trash2,
+  Users,
+  Volume2,
+  X,
+  ChevronRight,
+  LogIn,
 } from "lucide-react";
 import { useOverlay } from "../../../overlays/OverlayProvider";
 import {
@@ -246,6 +265,14 @@ export default function CreateServerWizard({ ownerName, friends, onClose, onCrea
         <div className="wizard__body" ref={bodyRef}>
           {current.id === "template" && (
             <>
+              <button className="wjoin-btn" type="button" onClick={onSwitchToJoin}>
+                <LogIn size={18} strokeWidth={1.8} />
+                <span>
+                  <strong>Tham gia một server</strong>
+                  <small>Đã có mã mời từ bạn bè? Bấm vào đây</small>
+                </span>
+                <ChevronRight size={18} strokeWidth={1.8} />
+              </button>
               <div className="wtemplates" role="radiogroup" aria-label="Mẫu server">
                 {SERVER_TEMPLATES.map((item) => {
                   const Icon = TEMPLATE_ICONS[item.icon];
@@ -268,10 +295,6 @@ export default function CreateServerWizard({ ownerName, friends, onClose, onCrea
                   );
                 })}
               </div>
-              <p className="wizard__aside">
-                Đã có link mời?{" "}
-                <button className="wlink" type="button" onClick={onSwitchToJoin}>Tham gia một server</button>
-              </p>
             </>
           )}
 
