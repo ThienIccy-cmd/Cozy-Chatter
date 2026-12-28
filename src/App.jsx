@@ -13,6 +13,7 @@ import DmChat from "./components/home/DmChat";
 import FriendsPanel from "./components/home/FriendsPanel";
 import AuthScreen from "./components/auth/AuthScreen";
 import VoiceRoom from "./components/voice/VoiceRoom";
+import { invoke } from "@tauri-apps/api/core";
 import CallBar from "./components/voice/CallBar";
 import NsfwGate from "./components/chat/NsfwGate";
 import ConfirmDialog from "./components/common/ConfirmDialog";
@@ -27,6 +28,7 @@ import ChannelSettings from "./components/settings/ChannelSettings";
 import { currentUser, members, users } from "./data/session";
 import { useAppBadge } from "./hooks/useAppBadge";
 import { useAuth } from "./hooks/useAuth";
+import NewPasswordScreen from "./components/auth/NewPasswordScreen";
 import { useChatMessages } from "./hooks/useChatMessages";
 import { useConnection } from "./hooks/useConnection";
 import { useMediaQuery } from "./hooks/useMediaQuery";
@@ -70,6 +72,7 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     roles,
     bans,
     addServer,
+    joinServer,
     leaveServer,
     reorderServers,
     createChannel,
@@ -368,17 +371,11 @@ function Workspace({ user, onSignOut, onUpdateProfile }) {
     if (config.invited.length > 0) toast(`Đã gửi lời mời cho ${config.invited.length} người`);
   };
 
-  const handleJoinServer = async (preview) => {
-    const { server, firstChannel } = await addServer({
-      name: preview.name,
-      description: preview.description,
-      accent: preview.accent,
-      templateId: "community",
-      privacy: "public",
-    });
+  const handleJoinServer = async (code) => {
+    const serverId = await joinServer(code);
     setModal(null);
-    goChannel(server.id, firstChannel.id);
-    toast(`Đã tham gia ${server.name}`);
+    setActiveServerId(serverId);
+    toast("Đã tham gia server");
   };
 
   const handleCreateChannel = async (data) => {
@@ -870,12 +867,32 @@ function Root() {
     signOut,
     updateProfile,
     resetPassword,
+    recovering,
+    updatePassword,
   } = useAuth();
   useEffect(() => {
     if (verificationSucceeded) toast("Xác minh email thành công.");
     else if (verificationError) toast(verificationError, { tone: "info" });
   }, [verificationSucceeded, verificationError, toast]);
+  // Close the loading window once we know what to show (after at least 1.2 seconds)
+  useEffect(() => {
+    if (loading || !("__TAURI_INTERNALS__" in window)) return undefined;
+    const timer = setTimeout(() => invoke("app_ready").catch(console.error), Math.max(0, 1200 - performance.now()));
+    return () => clearTimeout(timer);
+  }, [loading]);
   if (loading) return null;
+  if (user && recovering) {
+    return (
+      <NewPasswordScreen
+        email={user.email}
+        onSave={async (password) => {
+          await updatePassword(password);
+          toast("Đã đổi mật khẩu");
+        }}
+        onCancel={signOut}
+      />
+    );
+  }
   return user ? (
     <Workspace user={user} onSignOut={signOut} onUpdateProfile={updateProfile} />
   ) : (

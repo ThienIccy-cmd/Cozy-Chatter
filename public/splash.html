@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cozy Chatter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap">
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; user-select: none; cursor: default; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #f6efe3; color: #2b1d1a; font-family: "Segoe Print", "Bradley Hand", cursive; }
+  svg { width: 210px; height: 210px; overflow: visible; pointer-events: none; }
+  .ink { fill: none; stroke: #2b1d1a; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .thin { stroke-width: 1.4; opacity: .45; }
+  .coffee { animation: fill 2.6s cubic-bezier(.4,.1,.3,1) forwards; transform: translateY(80px); }
+  .wave { animation: slosh 1.4s linear infinite; }
+  .steam { stroke-dasharray: 70; stroke-dashoffset: 70; animation: draw 2.4s ease-in-out infinite; }
+  .steam + .steam { animation-delay: .7s; }
+  .face { opacity: 0; animation: show .35s ease 2s forwards; }
+  h1 { margin: 6px 0 2px; font-size: 25px; font-weight: 700; transform: rotate(-3deg); }
+  p { margin: 0; font-size: 12px; opacity: .65; }
+  @keyframes fill { to { transform: translateY(8px); } }
+  @keyframes slosh { to { translate: -40px 0; } }
+  @keyframes draw { 45% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -70; opacity: 0; } }
+  @keyframes show { to { opacity: 1; } }
+  /* With your own artwork (public/splash-art.png) */
+  #art, .bar { display: none; }
+  body.has-art { background: #fff; color: #111827; font-family: "Dancing Script", "Segoe Script", cursive; }
+  body.has-art svg, body.has-art h1 { display: none; }
+  body.has-art #art { display: block; width: 320px; height: 320px; object-fit: contain; pointer-events: none;
+    -webkit-mask: radial-gradient(circle, #000 40%, transparent 70%) center / 0% 0% no-repeat;
+    animation: bloom 1.6s cubic-bezier(.3,.6,.2,1) forwards, drift 6s ease-in-out 1.6s infinite; }
+  body.has-art p { font-size: 19px; opacity: .85; }
+  body.has-art .bar { display: block; width: 120px; height: 2px; margin-top: 12px; background: #e5e7eb; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 40%; background: #111827; animation: sweep 1.3s ease-in-out infinite; }
+  /* Ink spreading on wet paper */
+  @keyframes bloom { to { -webkit-mask-size: 320% 320%; } }
+  @keyframes drift { 50% { transform: translateY(-5px); } }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) {
+    body.has-art #art { -webkit-mask: none; }
+    * { animation: none !important; }
+    .coffee { transform: translateY(8px); } .steam { stroke-dashoffset: 0; } .face { opacity: 1; }
+  }
+</style>
+</head>
+<body data-tauri-drag-region>
+  <img id="art" alt="">
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <defs><clipPath id="cup"><path d="M50 82 C52 120 55 148 78 158 Q100 164 122 157 C144 147 147 118 149 81 Z"/></clipPath></defs>
+    <g clip-path="url(#cup)">
+      <g class="coffee">
+        <path class="wave" fill="#c98560" d="M0 80 q10 -7 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V190 H0 Z"/>
+      </g>
+    </g>
+    <path class="ink" d="M48 81 C50 122 54 151 78 160 Q100 167 123 159 C147 148 149 118 151 80"/>
+    <path class="ink" d="M47 81 C70 74 128 73 152 80 C130 89 72 90 47 81"/>
+    <path class="ink" d="M149 96 C178 88 180 134 141 135"/>
+    <path class="ink" d="M34 170 Q98 186 168 168"/>
+    <path class="ink thin" d="M53 90 C55 122 60 145 76 154 M42 176 Q98 190 156 176"/>
+    <path class="ink steam" d="M84 62 c-13 -13 12 -20 0 -36"/>
+    <path class="ink steam" d="M113 63 c-12 -11 11 -19 1 -33"/>
+    <g class="face ink">
+      <path d="M76 118 q7 -8 14 0"/><path d="M110 117 q7 -8 14 0"/><path d="M92 130 q8 8 16 -1"/>
+    </g>
+  </svg>
+  <h1>Cozy Chatter</h1>
+  <p id="line">Đun chút nước nóng…</p>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <script>
+    // Use the artwork when the file exists, otherwise keep the drawn cup
+    const art = document.getElementById("art");
+    art.onload = () => document.body.classList.add("has-art");
+    art.src = "/splash-art.png";
+    const lines = ["Rót thêm một ít cà phê…", "Kéo ghế cho bạn bè…", "Sắp xong rồi đó…"];
+    let next = 0;
+    setInterval(() => { document.getElementById("line").textContent = lines[Math.min(next++, lines.length - 1)]; }, 900);
+  </script>
+</body>
+</html>

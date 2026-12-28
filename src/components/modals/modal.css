@@ -571,12 +571,16 @@
 .invite-expiry__select {
   appearance: none;
   padding-right: 40px;
-  color-scheme: dark;
+  color-scheme: light;
   cursor: pointer;
 }
 
+:root[data-theme="dark"] .invite-expiry__select {
+  color-scheme: dark;
+}
+
 .invite-expiry__select option {
-  background: #1b1c21;
+  background: var(--glass-popup);
   color: var(--text);
 }
 

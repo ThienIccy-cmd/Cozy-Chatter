@@ -33,6 +33,7 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
   const [verificationSucceeded, setVerificationSucceeded] = useState(false);
   const [verificationError, setVerificationError] = useState(null);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -59,7 +60,10 @@ export function useAuth() {
     };
 
     supabase.auth.getSession().then(({ data }) => applySession(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => applySession(session));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      applySession(session);
+    });
 
     let stopListening = () => {};
     if (inTauri) {
@@ -72,6 +76,10 @@ export function useAuth() {
           const params = new URLSearchParams(callback.hash.slice(1) || callback.search.slice(1));
           const error = params.get("error_description") ?? params.get("error");
           if (error) throw new Error(error);
+
+          // Set before signing in, so the workspace does not flash up first
+          const recovery = params.get("type") === "recovery";
+          if (recovery) setRecovering(true);
 
           const code = params.get("code");
           if (code) {
@@ -89,11 +97,14 @@ export function useAuth() {
           }
           if (active) {
             setVerificationError(null);
-            setVerificationSucceeded(true);
+            setVerificationSucceeded(!recovery);
           }
         } catch (error) {
           console.error(error);
-          if (active) setVerificationError(error.message);
+          if (active) {
+            setRecovering(false);
+            setVerificationError(error.message);
+          }
         }
       };
 
@@ -157,14 +168,21 @@ export function useAuth() {
   }, [user]);
 
   const signOut = useCallback(async () => {
+    setRecovering(false);
     const supabase = requireSupabase();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   }, []);
 
+  const updatePassword = useCallback(async (password) => {
+    const { error } = await requireSupabase().auth.updateUser({ password });
+    if (error) throw error;
+    setRecovering(false);
+  }, []);
+
   const resetPassword = useCallback(async (email) => {
     const supabase = requireSupabase();
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: AUTH_CALLBACK });
     if (error) throw error;
   }, []);
 
@@ -177,5 +195,7 @@ export function useAuth() {
     signOut,
     updateProfile,
     resetPassword,
+    recovering,
+    updatePassword,
   };
 }

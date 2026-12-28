@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { currentUser, setSessionMembers } from "../data/session";
 import { SERVER_TEMPLATES } from "../data/servers";
 import { requireSupabase } from "../lib/supabase";
-import { useProfileSync } from "./useProfileSync";
+import { announceProfileChange, useProfileSync } from "./useProfileSync";
 
 const HOME_SERVER = { id: "home", name: "Tin nhắn trực tiếp", icon: "dm", unread: false, mentions: 0 };
 
@@ -325,5 +325,13 @@ export function useServers() {
     setBans((all) => ({ ...all, [serverId]: (all[serverId] ?? []).filter((ban) => ban.id !== banId) }));
   }, []);
 
-  return { servers, channels, roles, bans, addServer, leaveServer, reorderServers, createChannel, updateServer, updateChannel, deleteChannel, saveRoles, unban };
+  const joinServer = useCallback(async (code) => {
+    const { data, error } = await requireSupabase().rpc("join_with_invite", { invite: code });
+    if (error) throw error;
+    await load();
+    announceProfileChange(); // reload member lists and names
+    return data;
+  }, [load]);
+
+  return { servers, channels, roles, bans, joinServer, addServer, leaveServer, reorderServers, createChannel, updateServer, updateChannel, deleteChannel, saveRoles, unban };
 }
