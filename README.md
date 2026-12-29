@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.svg" width="100%" alt="Cozy Chatter: your people, your spaces, one cozy place to talk" />
+
 
 <br />
 
