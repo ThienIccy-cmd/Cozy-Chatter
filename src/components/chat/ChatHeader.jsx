@@ -7,6 +7,7 @@ import Avatar from "../common/Avatar";
 import EmptyState from "../common/EmptyState";
 import Tooltip from "../common/Tooltip";
 import "./ChatHeader.css";
+import { ChannelIcon, channelTint } from "../common/ChannelStyle";
 
 export const NOTIFY_OPTIONS = [
   { id: "all", label: "Tất cả tin nhắn", description: "Báo mọi tin mới trong kênh này." },
@@ -207,8 +208,8 @@ export default function ChatHeader({ channel, messages, membersOpen, onToggleMem
   return (
     <header className="chat-header">
       <div className="chat-header__title">
-        <Hash size={18} strokeWidth={1.6} />
-        <h1 className="chat-header__name accent-text">{channel.name}</h1>
+        <ChannelIcon channel={channel} fallback={Hash} />
+        <h1 className="chat-header__name accent-text" style={channelTint(channel)}>{channel.name}</h1>
         {channel.topic && (
           <>
             <span className="chat-header__divider" />

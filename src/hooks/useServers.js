@@ -28,6 +28,8 @@ const mapChannel = (row) => ({
   kind: row.kind,
   private: row.is_private,
   nsfw: Boolean(row.is_nsfw),
+  icon: row.icon ?? "",
+  color: row.color ?? "",
   topic: row.topic,
   participants: row.kind === "voice" ? [] : undefined,
 });
@@ -242,6 +244,8 @@ export function useServers() {
         kind: data.kind,
         is_private: data.isPrivate,
         ...(data.isNsfw && { is_nsfw: true }),
+        ...(data.icon && { icon: data.icon }),
+        ...(data.color && { color: data.color }),
         topic: data.kind === "text" ? "Kênh mới, chưa có chủ đề" : null,
       })
       .select("*")
@@ -275,6 +279,9 @@ export function useServers() {
       name: patch.name,
       is_private: patch.private,
       is_nsfw: patch.nsfw,
+      // an empty choice goes back to the default
+      icon: patch.icon === "" ? null : patch.icon,
+      color: patch.color === "" ? null : patch.color,
       topic: patch.topic,
     };
     Object.keys(dbPatch).forEach((key) => dbPatch[key] === undefined && delete dbPatch[key]);

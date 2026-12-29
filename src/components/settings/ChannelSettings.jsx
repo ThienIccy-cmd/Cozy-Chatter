@@ -3,6 +3,7 @@ import { Hash, Lock, Settings2, ShieldCheck, Trash2, Volume2 } from "lucide-reac
 import { useOverlay } from "../../overlays/OverlayProvider";
 import { slugifyChannelName } from "../../data/servers";
 import { Card, DangerZone, Field, Page, SettingsShell, ToggleRow, Group } from "./parts";
+import { ChannelStylePicker } from "../common/ChannelStyle";
 
 const TOPIC_MAX = 120;
 
@@ -15,6 +16,8 @@ export default function ChannelSettings({ channel, roles, existingNames, onSave,
     topic: channel.topic ?? "",
     private: Boolean(channel.private),
     nsfw: Boolean(channel.nsfw),
+    icon: channel.icon ?? "",
+    color: channel.color ?? "",
     allowedRoles: channel.allowedRoles ?? [],
   };
   const [draft, setDraft] = useState(saved);
@@ -38,6 +41,8 @@ export default function ChannelSettings({ channel, roles, existingNames, onSave,
       private: draft.private,
       nsfw: draft.nsfw === saved.nsfw ? undefined : draft.nsfw,
       allowedRoles: draft.allowedRoles,
+      icon: draft.icon === saved.icon ? undefined : draft.icon,
+      color: draft.color === saved.color ? undefined : draft.color,
     });
     setDraft({ ...draft, name, topic: draft.topic.trim() });
     toast("Đã lưu thay đổi");
@@ -80,6 +85,8 @@ export default function ChannelSettings({ channel, roles, existingNames, onSave,
             </div>
             {error && <p className="ui-error" role="alert">{error}</p>}
           </Field>
+
+          <ChannelStylePicker icon={draft.icon} color={draft.color} onChange={(change) => setDraft({ ...draft, ...change })} />
 
           {isText && (
             <Field label="Chủ đề / Mô tả (Topic)" htmlFor="channel-topic" hint={`${draft.topic.length}/${TOPIC_MAX}`}>
