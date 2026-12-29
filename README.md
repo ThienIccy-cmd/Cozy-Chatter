@@ -1,27 +1,17 @@
- <div align="center">
+<div align="center">
 
-# Cozy Chatter
-
-**Your people. Your spaces. One cozy place to talk.**
-
-A desktop-first community messaging experience, built for thoughtful conversations and beautifully organized spaces.
+<img src="docs/assets/banner.svg" width="100%" alt="Cozy Chatter: your people, your spaces, one cozy place to talk" />
 
 <br />
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?style=flat-square&logo=tauri&logoColor=black)](https://v2.tauri.app/)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
-![Status](https://img.shields.io/badge/Status-Prototype-orange?style=flat-square)
+A desktop community chat app for friends: servers, channels, voice, screen sharing and a shared **warm room**.
 
-<br />
+[![React](https://img.shields.io/badge/React-19-1c1316?style=for-the-badge&logo=react&logoColor=f4b183)](https://react.dev/)
+[![Tauri](https://img.shields.io/badge/Tauri-2-1c1316?style=for-the-badge&logo=tauri&logoColor=f4b183)](https://v2.tauri.app/)
+[![Supabase](https://img.shields.io/badge/Supabase-backend-1c1316?style=for-the-badge&logo=supabase&logoColor=f4b183)](https://supabase.com/)
+![Status](https://img.shields.io/badge/status-in%20development-f4b183?style=for-the-badge)
 
-**[Overview](#overview) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started)**
-
-<br />
-
-<img src="docs/assets/demo.gif" width="100%" alt="Cozy Chatter application preview" />
-
-<sub>Cozy Chatter — Desktop community messaging prototype</sub>
+[Overview](#overview) &nbsp;•&nbsp; [Features](#features) &nbsp;•&nbsp; [Tech Stack](#tech-stack) &nbsp;•&nbsp; [Getting Started](#getting-started)
 
 </div>
 
