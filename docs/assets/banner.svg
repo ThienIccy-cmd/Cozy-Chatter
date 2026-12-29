@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360">
+<defs>
+  <radialGradient id="glow" cx="17%" cy="50%" r="55%"><stop offset="0" stop-color="#e89268" stop-opacity=".35"/><stop offset="1" stop-color="#e89268" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cup" cx="38%" cy="30%" r="76%"><stop offset="0%" stop-color="#FFFBF2"/><stop offset="56%" stop-color="#FAF3E0"/><stop offset="100%" stop-color="#E7B39B"/></radialGradient>
+  <linearGradient id="steam" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="#E07A5F"/><stop offset="100%" stop-color="#F6C9AE"/></linearGradient>
+</defs>
+<rect width="1200" height="360" rx="24" fill="#1c1316"/>
+<rect width="1200" height="360" rx="24" fill="url(#glow)"/>
+<svg x="96" y="72" width="216" height="216" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#231819"/>
+  <path d="M334 258H362A40 40 0 0 1 362 338H334" fill="none" stroke="url(#cup)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M148 222H312A34 34 0 0 1 346 256V314A82 82 0 0 1 264 396H202C184 396 164 416 146 420C134 422 126 414 130 402C134 388 124 374 118 354C115 342 114 328 114 314V256A34 34 0 0 1 148 222Z" fill="url(#cup)"/>
+  <path d="M232 182C204 166 202 140 234 130C264 120 266 94 240 86C226 82 214 89 214 100" fill="none" stroke="url(#steam)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="192" cy="294" r="13" fill="#2E2022"/>
+  <circle cx="268" cy="294" r="13" fill="#2E2022"/>
+  <path d="M208 326Q230 348 252 326" fill="none" stroke="#2E2022" stroke-width="12" stroke-linecap="round"/>
+</svg>
+<text x="372" y="178" fill="#fdf1e3" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-style="italic" font-weight="700">Cozy Chatter</text>
+<text x="376" y="232" fill="#f4b183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="27">Your people. Your spaces. One cozy place to talk.</text>
+<g fill="none" stroke="#fdf1e3" stroke-opacity=".12" stroke-width="3">
+  <path d="M1010 78h96a22 22 0 0 1 22 22v36a22 22 0 0 1-22 22h-60l-26 22v-22h-10a22 22 0 0 1-22-22v-36a22 22 0 0 1 22-22z"/>
+  <path d="M936 244h70a18 18 0 0 1 18 18v22a18 18 0 0 1-18 18h-10v18l-22-18h-38a18 18 0 0 1-18-18v-22a18 18 0 0 1 18-18z"/>
+</g>
+</svg>
