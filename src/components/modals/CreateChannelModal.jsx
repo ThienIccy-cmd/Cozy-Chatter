@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MessageSquareText, Volume2 } from "lucide-react";
 import { slugifyChannelName } from "../../data/servers";
 import Modal from "./Modal";
+import { ChannelStylePicker } from "../common/ChannelStyle";
 
 const KINDS = [
   { id: "text", label: "Kênh Chat", icon: MessageSquareText },
@@ -13,6 +14,7 @@ export default function CreateChannelModal({ defaultKind = "text", existingNames
   const [name, setName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [isNsfw, setIsNsfw] = useState(false);
+  const [style, setStyle] = useState({ icon: "", color: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -27,7 +29,7 @@ export default function CreateChannelModal({ defaultKind = "text", existingNames
     }
     setSaving(true);
     try {
-      await onCreate({ name: finalName, kind, isPrivate, isNsfw: kind === "text" && isNsfw });
+      await onCreate({ name: finalName, kind, isPrivate, isNsfw: kind === "text" && isNsfw, ...style });
     } catch (createError) {
       const missingNsfwColumn = createError?.message?.includes("is_nsfw");
       setError(
@@ -84,6 +86,8 @@ export default function CreateChannelModal({ defaultKind = "text", existingNames
           </div>
           {error && <p className="ui-error" id="channel-name-error" role="alert">{error}</p>}
         </div>
+
+        <ChannelStylePicker {...style} onChange={(change) => setStyle((current) => ({ ...current, ...change }))} />
 
         <div className="channel-private">
           <div>

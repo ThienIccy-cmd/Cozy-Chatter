@@ -7,6 +7,7 @@ import Avatar from "../common/Avatar";
 import Tooltip from "../common/Tooltip";
 import UserPanel from "../common/UserPanel";
 import "./ChannelSidebar.css";
+import { ChannelIcon, channelTint } from "../common/ChannelStyle";
 
 function SectionHead({ title, addLabel, onAdd, collapsed, hidden, onToggle }) {
   return (
@@ -119,9 +120,9 @@ export default function ChannelSidebar({
               {channel.private ? (
                 <Lock size={17} strokeWidth={1.7} aria-label="Kênh riêng tư" />
               ) : (
-                <Hash size={18} strokeWidth={1.7} aria-hidden="true" />
+                <ChannelIcon channel={channel} fallback={Hash} />
               )}
-              <span>{channel.name}</span>
+              <span style={channelTint(channel)}>{channel.name}</span>
               {unread[channel.id]?.mentions > 0 && (
                 <span className="channel-sidebar__mentions" aria-label={`${unread[channel.id].mentions} lượt nhắc`}>
                   {unread[channel.id].mentions}
@@ -146,8 +147,8 @@ export default function ChannelSidebar({
                 aria-current={voiceViewing && voice?.channelId === channel.id ? "page" : undefined}
                 onClick={() => onJoinVoice(channel)}
               >
-                <Volume2 size={17} strokeWidth={1.7} aria-hidden="true" />
-                <span>{channel.name}</span>
+                <ChannelIcon channel={channel} fallback={Volume2} size={17} />
+                <span style={channelTint(channel)}>{channel.name}</span>
               </button>
               <button className="channel-row__gear" type="button" aria-label={`Cài đặt channel ${channel.name}`} onClick={() => onChannelSettings(channel)}>
                 <Settings size={14} strokeWidth={1.7} />

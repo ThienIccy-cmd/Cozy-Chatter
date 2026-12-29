@@ -1,0 +1,94 @@
+.channel-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.channel-style {
+  margin: 12px 0 16px;
+  border: 1px solid var(--line-1);
+  border-radius: 10px;
+}
+
+.channel-style button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.channel-style .channel-style__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border-radius: 10px;
+  font: 500 13px var(--font);
+}
+
+.channel-style__toggle svg { margin-left: auto; transition: transform 150ms; }
+.channel-style__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.channel-style__preview {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--tint-3);
+  font-size: 15px;
+}
+
+.channel-style__panel { padding: 8px; border-top: 1px solid var(--line-1); }
+
+.channel-style__grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+}
+
+.channel-style__grid + .channel-style__grid {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-1);
+}
+
+.channel-style .channel-style__grid button {
+  height: 32px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.channel-style__grid button:hover { background: var(--tint-1); }
+.channel-style .channel-style__grid button[aria-pressed="true"] { background: var(--tint-3); }
+
+.channel-style__swatch i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #9ca3af;
+}
+
+.channel-style__swatch[aria-pressed="true"] i {
+  box-shadow: 0 0 0 2px var(--surface-overlay), 0 0 0 4px var(--text-strong);
+}
+
+/* Emoji ignore text colour, so show the channel colour behind them.
+   The negative margin keeps the text in line with channels that have no chip. */
+.channel-icon[data-tint] {
+  width: 24px;
+  height: 24px;
+  margin: -3px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--tint) 30%, transparent);
+  font-size: 16px;
+}
