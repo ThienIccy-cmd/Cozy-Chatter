@@ -82,9 +82,6 @@ Screenshots and recordings are intended to showcase the actual application inter
 
 <div align="center">
 
-### Auth Screen
-
-<img width="1919" height="1151" alt="image" src="https://github.com/user-attachments/assets/2bbd3eb7-ad11-435f-adbc-f479e53ba041" />
 
 ### Messaging
 
