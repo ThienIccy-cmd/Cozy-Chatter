@@ -4,7 +4,6 @@
 
 <br />
 
-<br />
 [![React](https://img.shields.io/badge/React-19-1c1316?style=for-the-badge&logo=react&logoColor=f4b183)](https://react.dev/)
 [![Tauri](https://img.shields.io/badge/Tauri-2-1c1316?style=for-the-badge&logo=tauri&logoColor=f4b183)](https://v2.tauri.app/)
 [![Supabase](https://img.shields.io/badge/Supabase-backend-1c1316?style=for-the-badge&logo=supabase&logoColor=f4b183)](https://supabase.com/)
