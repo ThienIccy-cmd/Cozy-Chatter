@@ -9,7 +9,12 @@
 [![Supabase](https://img.shields.io/badge/Supabase-backend-1c1316?style=for-the-badge&logo=supabase&logoColor=f4b183)](https://supabase.com/)
 ![Status](https://img.shields.io/badge/status-in%20development-f4b183?style=for-the-badge)
 
-[Overview](#overview) &nbsp;•&nbsp; [Features](#features) &nbsp;•&nbsp; [Tech Stack](#tech-stack) &nbsp;•&nbsp; [Getting Started](#getting-started)
+<img src="docs/assets/divider.svg" width="100%" alt="" />
+
+[![Overview](https://img.shields.io/badge/☕_Overview-3a262b?style=for-the-badge)](#overview)
+[![Features](https://img.shields.io/badge/✨_Features-3a262b?style=for-the-badge)](#features)
+[![Tech Stack](https://img.shields.io/badge/🧰_Tech_Stack-3a262b?style=for-the-badge)](#tech-stack)
+[![Getting Started](https://img.shields.io/badge/🚀_Getting_Started-3a262b?style=for-the-badge)](#getting-started)
 
 </div>
 
